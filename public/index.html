@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#131217">
+
+<title>Signal — Live TV Guide and Player</title>
+<meta name="description" content="Signal is a live TV guide and player. Browse channels by category, search the lineup, and check which streams are on air before you tune in.">
+<meta name="keywords" content="live tv guide, online tv player, watch live tv, channel guide, iptv player, hls player, m3u8 player">
+<meta name="author" content="Signal">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://www.signaliptv.xyz/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Signal">
+<meta property="og:title" content="Signal — Live TV Guide and Player">
+<meta property="og:description" content="A live TV guide and player. Browse the lineup by category, search channels, and see what is on air.">
+<meta property="og:url" content="https://www.signaliptv.xyz/">
+<meta property="og:image" content="https://www.signaliptv.xyz/og-image.png">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Signal — Live TV Guide and Player">
+<meta name="twitter:description" content="A live TV guide and player. Browse the lineup by category and search channels.">
+<meta name="twitter:image" content="https://www.signaliptv.xyz/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dashjs/5.0.3/legacy/umd/dash.all.min.js" defer></script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Signal",
+  "description": "A live TV guide and player. Browse channels by category, search the lineup, and see which streams are on air before tuning in.",
+  "url": "https://www.signaliptv.xyz/",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript and a modern browser",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
+<style>
+  :root{
+    /* Dark broadcast palette — warm-tinted near-blacks with real depth
+       between surfaces, not flat black with a single neon accent. Token
+       roles are preserved from the light theme: --paper is the primary
+       chrome surface, --ink is primary text + strong borders, etc. */
+    --paper:    #131217;   /* primary chrome surface (masthead, rail) */
+    --paper-2:  #0e0d12;   /* recessed surface (lineup column) */
+    --card:     #1e1c24;   /* raised / hover / active rows */
+    --ink:      #f1eef4;   /* primary text + strong borders */
+    --ink-2:    #a09cab;   /* secondary text */
+    --ink-3:    #6b6776;   /* tertiary text, captions */
+    --line:     #242230;   /* hairline dividers */
+    --line-2:   #2f2c3b;   /* stronger borders, inputs */
+    --rule:     #3a3648;   /* structural editorial dividers (was full black in light) */
+    --signal:   #ff5a41;   /* broadcast red, lifted for dark contrast */
+    --signal-d: #c23d29;
+    --deep:     #000000;   /* video stage background (true black) */
+    --deep-2:   #1a1822;   /* on-air slate */
+    --on-deep:  #f1eef4;   /* text on stage/slate */
+    --on-deep-2:#9a96a6;
+    --live:     #34d17e;
+    --warn:     #e0a23a;
+    --down:     #ff6a5a;
+
+    --r-sm: 5px;
+    --r-md: 9px;
+    --r-lg: 14px;
+
+    /* Modern broadcast type system:
+       --display  Space Grotesk  — technical grotesk for the wordmark, channel
+                                   titles, the on-air slate (the character face)
+       --sans     Geist          — Vercel's tech-forward UI face for body/controls
+       --mono     Geist Mono     — tabular figures for channel numbers and data */
+    --display: 'Space Grotesk', -apple-system, 'Segoe UI', sans-serif;
+    --sans:    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mono:    'Geist Mono', 'SF Mono', ui-monospace, monospace;
+
+    --mast-h: 64px;
+    --now-h: 76px;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{
+    height:100%; background:var(--paper); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  body{ display:flex; flex-direction:column; overflow:hidden; font-feature-settings:'ss01','cv01'; letter-spacing:-0.006em; }
+  .mono, [class*='-num'], [class*='-idx'], .ch-idx, .sf-n, .cat-btn .n{ font-variant-numeric:tabular-nums; }
+  @media (prefers-reduced-motion: reduce){ *{ animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+  svg{ display:block; }
+  .icon{ width:18px; height:18px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .icon-sm{ width:15px; height:15px; }
+
+  .skip-link{ position:absolute; left:-999px; top:0; z-index:100; background:var(--ink); color:#fff; padding:10px 16px; font-size:13px; font-weight:600; border-radius:0 0 var(--r-sm) 0; }
+  .skip-link:focus{ left:0; }
+
+  /* ============ Masthead ============ */
+  .masthead{
+    height:var(--mast-h); flex-shrink:0;
+    display:flex; align-items:center; gap:20px;
+    padding:0 24px;
+    background:var(--paper);
+    border-bottom:1.5px solid var(--rule);
+    position:relative; z-index:40;
+  }
+  .menu-btn{
+    display:none; align-items:center; justify-content:center;
+    width:38px; height:38px; flex-shrink:0;
+    border:1.5px solid var(--ink); background:transparent; color:var(--ink);
+    border-radius:var(--r-md); cursor:pointer;
+  }
+  .menu-btn:hover{ background:var(--ink); color:var(--paper); }
+
+  .wordmark{ display:flex; align-items:center; gap:12px; flex-shrink:0; text-decoration:none; color:var(--ink); }
+  .tally{
+    position:relative; width:13px; height:13px; flex-shrink:0; border-radius:50%;
+    background:var(--signal);
+    box-shadow:0 0 0 3px rgba(214,68,46,0.16);
+  }
+  .tally::after{
+    content:""; position:absolute; inset:0; border-radius:50%;
+    background:var(--signal); animation:tally 2.4s ease-out infinite;
+  }
+  @keyframes tally{ 0%{ transform:scale(1); opacity:.7; } 70%,100%{ transform:scale(2.4); opacity:0; } }
+  .wordmark-name{ font-family:var(--display); font-weight:700; font-size:24px; letter-spacing:-0.03em; line-height:1; }
+  .wordmark-sub{
+    font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:0.22em; text-transform:uppercase;
+    color:var(--ink-3); border-left:1px solid var(--line-2); padding-left:12px; margin-left:2px;
+  }
+
+  .search{ flex:1; max-width:420px; position:relative; display:flex; align-items:center; }
+  .search .icon{ position:absolute; left:13px; color:var(--ink-3); pointer-events:none; }
+  .search input{
+    width:100%; height:40px;
+    background:var(--card); border:1.5px solid var(--line-2); border-radius:var(--r-md);
+    color:var(--ink); font-family:var(--sans); font-size:14px; padding:0 14px 0 38px; outline:none;
+    transition:border-color .15s;
+  }
+  .search input::placeholder{ color:var(--ink-3); }
+  .search input:focus{ border-color:var(--ink); }
+
+  .mast-right{ margin-left:auto; display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .lineup-count{
+    font-family:var(--mono); font-size:12px; font-weight:500; color:var(--ink-2);
+    display:flex; align-items:baseline; gap:6px; white-space:nowrap;
+  }
+  .lineup-count b{ font-family:var(--mono); font-size:16px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+
+  /* ============ Workspace ============ */
+  .workspace{ flex:1; display:flex; min-height:0; }
+
+  /* ----- Guide rail ----- */
+  .rail{
+    width:256px; flex-shrink:0;
+    background:var(--paper); border-right:1.5px solid var(--rule);
+    display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain;
+  }
+  .rail-block{ padding:18px 18px; border-bottom:1px solid var(--line); }
+  .rail-block:last-child{ border-bottom:none; }
+  .block-label{
+    font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--ink-3); margin-bottom:14px; display:flex; align-items:center; gap:8px;
+  }
+
+  .btn-air{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; height:40px;
+    background:var(--signal); color:#fff; border:none; border-radius:var(--r-md);
+    font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer;
+    transition:filter .15s, transform .05s;
+  }
+  .btn-air:hover{ filter:brightness(1.08); }
+  .btn-air:active{ transform:translateY(1px); }
+  .btn-line{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    width:100%; height:36px;
+    background:transparent; color:var(--ink-2); border:1.5px solid var(--line-2); border-radius:var(--r-md);
+    font-family:var(--sans); font-size:12.5px; font-weight:500; cursor:pointer; transition:border-color .15s, color .15s;
+  }
+  .btn-line:hover{ border-color:var(--ink); color:var(--ink); }
+  .air-hint{ font-size:11.5px; color:var(--ink-3); line-height:1.55; margin-top:10px; }
+
+  .scan-progress.hidden, .scan-control.hidden{ display:none; }
+  .scan-row{ display:flex; justify-content:space-between; align-items:center; font-family:var(--mono); font-size:11.5px; font-weight:500; color:var(--ink-2); margin-bottom:9px; }
+  .bar-track{ height:5px; background:var(--paper-2); border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+  .bar-fill{ height:100%; width:0%; background:var(--signal); transition:width .25s; }
+
+  .filter-list{ display:flex; flex-direction:column; }
+  .sf-btn{
+    display:flex; align-items:center; gap:11px; width:100%; padding:9px 8px;
+    background:transparent; border:none; border-bottom:1px solid var(--line);
+    color:var(--ink-2); font-family:var(--sans); font-size:13.5px; cursor:pointer; text-align:left;
+    transition:color .12s, padding-left .12s;
+  }
+  .sf-btn:last-child{ border-bottom:none; }
+  .sf-btn:hover{ color:var(--ink); padding-left:11px; }
+  .sf-btn.active{ color:var(--ink); font-weight:600; }
+  .sf-dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .sf-dot.all{ background:var(--ink-3); }
+  .sf-dot.up{ background:var(--live); }
+  .sf-dot.down{ background:var(--down); }
+  .sf-dot.unknown{ background:var(--ink-3); opacity:.5; }
+  .sf-n{ margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--ink-3); }
+  .sf-btn.active .sf-n{ color:var(--ink-2); }
+
+  .cat-list{ display:flex; flex-direction:column; }
+  .cat-btn{
+    display:flex; align-items:center; justify-content:space-between; width:100%; padding:9px 8px;
+    background:transparent; border:none; border-bottom:1px solid var(--line);
+    color:var(--ink-2); font-family:var(--sans); font-size:14px; cursor:pointer; text-align:left;
+    transition:color .12s, padding-left .12s;
+  }
+  .cat-btn:last-child{ border-bottom:none; }
+  .cat-btn:hover{ color:var(--ink); padding-left:11px; }
+  .cat-btn.active{ color:var(--ink); font-weight:600; }
+  .cat-btn .n{ font-family:var(--mono); font-size:11px; color:var(--ink-3); }
+  .cat-btn.active .n{ color:var(--signal); }
+
+  .rail-ad{ padding:16px 18px; border-top:1px solid var(--line); overflow:hidden; }
+  .ad-label{ font-family:var(--mono); font-size:9px; font-weight:600; letter-spacing:0.16em; text-transform:uppercase; color:var(--ink-3); margin-bottom:9px; }
+  #container-162c4e7efe200d6dba9deacfdc8961c3{ width:100%; max-width:100%; overflow:hidden; }
+  #container-162c4e7efe200d6dba9deacfdc8961c3 *{ max-width:100% !important; box-sizing:border-box !important; flex-wrap:wrap !important; white-space:normal !important; }
+  #container-162c4e7efe200d6dba9deacfdc8961c3 a{ display:block !important; width:100% !important; float:none !important; }
+  #container-162c4e7efe200d6dba9deacfdc8961c3 img{ width:46px !important; height:auto !important; flex-shrink:0 !important; }
+
+  /* ----- Channel guide (lineup) ----- */
+  .lineup{
+    width:352px; flex-shrink:0;
+    background:var(--paper-2); border-right:1.5px solid var(--rule);
+    display:flex; flex-direction:column; min-height:0;
+  }
+  .lineup-head{
+    height:44px; flex-shrink:0; display:flex; align-items:center; gap:9px; padding:0 18px;
+    border-bottom:1.5px solid var(--rule);
+    font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-2);
+  }
+  .lineup-scroll{ flex:1; overflow-y:auto; overscroll-behavior:contain; }
+
+  .ch-row{
+    display:flex; align-items:center; gap:13px; padding:11px 18px;
+    cursor:pointer; position:relative; background:transparent;
+    border-bottom:1px solid var(--line);
+    transition:background .1s;
+  }
+  .ch-row:hover{ background:var(--card); }
+  .ch-row.active{ background:var(--card); }
+  .ch-row.active::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--signal); }
+
+  .ch-logo-wrap{ position:relative; flex-shrink:0; }
+  .ch-logo{
+    width:38px; height:38px; border-radius:var(--r-md);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:12px; color:rgba(0,0,0,0.78); letter-spacing:-0.02em;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.10);
+  }
+  .health-dot{
+    position:absolute; bottom:-3px; right:-3px; width:12px; height:12px; border-radius:50%;
+    border:2.5px solid var(--paper-2); background:var(--ink-3);
+  }
+  .ch-row:hover .health-dot, .ch-row.active .health-dot{ border-color:var(--card); }
+  .health-dot::after{ content:""; position:absolute; inset:-7px; }
+  .health-dot.checking{ background:var(--warn); animation:pulse 1s ease-in-out infinite; }
+  .health-dot.up{ background:var(--live); }
+  .health-dot.down{ background:var(--down); }
+  .health-dot.unknown{ background:var(--ink-3); }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  .ch-idx{ font-family:var(--mono); font-size:11px; font-weight:600; color:var(--ink-3); width:30px; text-align:right; flex-shrink:0; }
+  .ch-row.active .ch-idx{ color:var(--signal); }
+  .ch-name{ flex:1; font-size:14.5px; font-weight:500; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ch-cat-tag{ flex-shrink:0; font-family:var(--mono); font-size:9px; font-weight:600; letter-spacing:0.04em; color:var(--ink-2); background:var(--paper); border:1px solid var(--line-2); border-radius:4px; padding:3px 7px; }
+  .empty-msg{ padding:52px 24px; text-align:center; color:var(--ink-3); font-size:13.5px; line-height:1.7; }
+
+  /* ----- Stage ----- */
+  .stage{ flex:1; display:flex; flex-direction:column; min-width:0; background:var(--deep); }
+  .screen{ flex:1; position:relative; background:#000; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .screen video{ width:100%; height:100%; object-fit:contain; background:#000; }
+
+  .placeholder{ text-align:center; color:var(--on-deep-2); padding:40px; max-width:400px; }
+  .placeholder-mark{
+    width:60px; height:60px; margin:0 auto 20px; border-radius:16px;
+    border:1.5px solid var(--deep-2); background:rgba(255,255,255,0.03);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .placeholder-mark .icon{ width:28px; height:28px; color:var(--on-deep-2); stroke-width:1.5; }
+  .placeholder h2{ font-family:var(--display); font-size:24px; font-weight:600; color:var(--on-deep); margin-bottom:9px; letter-spacing:-0.025em; }
+  .placeholder p{ font-size:13.5px; line-height:1.65; color:var(--on-deep-2); }
+  .placeholder .meta{ font-family:var(--mono); font-size:11px; color:var(--on-deep-2); margin-top:16px; letter-spacing:0.04em; opacity:.7; }
+
+  .status-tag{
+    position:absolute; top:18px; left:18px; display:flex; align-items:center; gap:8px;
+    padding:7px 13px; border-radius:var(--r-md);
+    background:rgba(20,21,26,0.78); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.12);
+    font-family:var(--mono); font-size:11px; font-weight:500; letter-spacing:0.06em; color:var(--on-deep);
+  }
+  .status-tag .dot{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .status-tag.hidden{ display:none; }
+  .status-tag.loading .dot{ background:var(--warn); animation:pulse 1s ease-in-out infinite; }
+  .status-tag.live .dot{ background:var(--signal); box-shadow:0 0 8px var(--signal); }
+  .status-tag.error .dot{ background:var(--down); }
+
+  .error-overlay{
+    position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:17px; padding:32px; text-align:center; background:rgba(20,21,26,0.93); backdrop-filter:blur(4px);
+  }
+  .error-overlay.show{ display:flex; }
+  .error-mark{ width:50px; height:50px; border-radius:14px; background:rgba(204,66,49,0.14); border:1px solid rgba(204,66,49,0.35); display:flex; align-items:center; justify-content:center; }
+  .error-mark .icon{ width:24px; height:24px; color:var(--down); }
+  .error-overlay p{ color:var(--on-deep-2); font-size:13.5px; max-width:380px; line-height:1.65; }
+  .retry-btn{
+    display:flex; align-items:center; gap:8px;
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); color:var(--on-deep);
+    font-family:var(--sans); font-size:13px; font-weight:500; padding:10px 18px; border-radius:var(--r-md); cursor:pointer; transition:background .15s;
+  }
+  .retry-btn:hover{ background:rgba(255,255,255,0.12); }
+
+  /* ----- On-air slate (now playing) ----- */
+  .slate{
+    height:var(--now-h); flex-shrink:0; display:flex; align-items:center; gap:16px; padding:0 22px;
+    background:var(--deep-2); border-top:1px solid rgba(255,255,255,0.08);
+  }
+  .slate-logo{
+    width:44px; height:44px; border-radius:var(--r-md); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:14px; color:rgba(0,0,0,0.78); background:rgba(255,255,255,0.10);
+  }
+  .slate-num{ font-family:var(--mono); font-size:22px; font-weight:600; color:var(--on-deep-2); min-width:46px; }
+  .slate-meta{ flex:1; min-width:0; }
+  .slate-title{ font-family:var(--display); font-size:18px; font-weight:600; color:var(--on-deep); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:-0.02em; }
+  .slate-sub{ font-family:var(--mono); font-size:10.5px; color:var(--on-deep-2); margin-top:2px; letter-spacing:0.04em; }
+  .slate-controls{ display:flex; align-items:center; gap:9px; flex-shrink:0; }
+  .ctrl-btn{
+    width:38px; height:38px; flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.14); color:var(--on-deep-2);
+    border-radius:var(--r-md); cursor:pointer; transition:color .15s, border-color .15s, background .15s;
+  }
+  .ctrl-btn:hover{ color:var(--on-deep); border-color:rgba(255,255,255,0.3); background:rgba(255,255,255,0.1); }
+  .vol-slider{ width:88px; accent-color:var(--signal); cursor:pointer; }
+
+  .banner-strip{ flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 0 11px; background:var(--deep); border-top:1px solid rgba(255,255,255,0.06); overflow:hidden; }
+  .banner-strip .ad-label{ color:var(--on-deep-2); opacity:.6; }
+  .banner-reserve{ width:100%; max-width:468px; height:60px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+  .banner-slot{ width:468px; height:60px; flex-shrink:0; display:flex; align-items:center; justify-content:center; overflow:hidden; transform-origin:center center; }
+  .banner-slot iframe{ width:468px !important; height:60px !important; border:none; display:block; }
+
+  .backdrop{ display:none; position:fixed; inset:0; background:rgba(22,21,26,0.5); z-index:45; }
+  .backdrop.show{ display:block; }
+  .rail-close{ display:none; position:absolute; top:13px; right:14px; z-index:5; width:32px; height:32px; align-items:center; justify-content:center; background:var(--card); border:1.5px solid var(--line-2); color:var(--ink-2); border-radius:var(--r-md); cursor:pointer; }
+
+  ::-webkit-scrollbar{ width:10px; height:10px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+  ::-webkit-scrollbar-thumb{ background:var(--line-2); border-radius:5px; border:2px solid var(--paper); }
+  ::-webkit-scrollbar-thumb:hover{ background:var(--ink-3); }
+
+  :focus-visible{ outline:2px solid var(--signal); outline-offset:2px; border-radius:3px; }
+
+  /* ============ Responsive ============ */
+  @media (max-width: 1024px){
+    .menu-btn{ display:flex; }
+    .rail-close{ display:flex; }
+    .rail{ position:fixed; top:0; left:0; bottom:0; width:276px; max-width:85vw; z-index:50; transform:translateX(-100%); transition:transform .24s ease; box-shadow:6px 0 32px rgba(22,21,26,0.22); }
+    .rail.open{ transform:translateX(0); }
+    .lineup{ width:300px; }
+  }
+  @media (max-width: 860px){ .slate-num{ display:none; } }
+  @media (max-width: 680px){
+    .masthead{ height:54px; padding:0 14px; gap:12px; }
+    .wordmark-sub{ display:none; }
+    .menu-btn{ width:40px; height:40px; }
+    .search{ max-width:none; }
+    .search input{ height:40px; }
+    .lineup-count{ display:none; }
+
+    /* Stack the workspace and put the PLAYER FIRST. The lineup and its filters
+       sit below it, the way a TV app should read on a phone. The rail stays a
+       fixed drawer (off-flow), so only stage + lineup participate in the column. */
+    .workspace{ flex-direction:column; overflow-y:auto; overscroll-behavior:contain; }
+
+    .stage{ order:1; flex:none; }
+    .screen{ aspect-ratio:16/9; flex:none; width:100%; }
+    .slate{ height:auto; padding:12px 16px; gap:13px; }
+    .slate-logo{ width:40px; height:40px; font-size:12px; }
+    .slate-num{ display:none; }
+    .slate-title{ font-size:17px; }
+    .slate-sub{ font-size:10px; }
+    .ctrl-btn{ width:40px; height:40px; }
+    .vol-slider{ width:72px; }
+    .banner-strip{ order:2; }
+
+    /* Lineup below the player, fills the rest, scrolls on its own. */
+    .lineup{
+      order:3; width:100%; flex:none;
+      border-right:none; border-top:1.5px solid var(--rule);
+      background:var(--paper-2);
+    }
+    .lineup-head{
+      position:sticky; top:0; z-index:5;
+      height:46px; background:var(--paper-2);
+    }
+    .lineup-scroll{ overflow:visible; }
+    .ch-row{ padding:13px 16px; gap:14px; }
+    .ch-logo{ width:42px; height:42px; }
+    .ch-name{ font-size:15px; }
+    .ch-cat-tag{ display:inline-block; }
+    .health-dot{ width:13px; height:13px; }
+  }
+
+  @media (max-width: 400px){
+    .masthead{ padding:0 12px; gap:10px; }
+    .wordmark-name{ font-size:21px; }
+    .slate-logo{ display:none; }
+    .vol-slider{ width:56px; }
+    .ch-cat-tag{ display:none; }
+  }
+</style>
+</head>
+<body>
+<a href="#stage" class="skip-link">Skip to player</a>
+
+<!-- ============ Masthead ============ -->
+<header class="masthead">
+  <button class="menu-btn" id="railToggleBtn" aria-label="Open the guide" aria-controls="rail" aria-expanded="false">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+
+  <a class="wordmark" href="/" aria-label="Signal home">
+    <span class="tally" aria-hidden="true"></span>
+    <span class="wordmark-name">Signal</span>
+    <span class="wordmark-sub">Live TV Guide</span>
+  </a>
+
+  <div class="search" role="search">
+    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="searchInput" type="search" placeholder="Search the lineup" autocomplete="off" aria-label="Search channels">
+  </div>
+
+  <div class="mast-right">
+    <span class="lineup-count"><b id="countNum">809</b> channels</span>
+  </div>
+</header>
+
+<div class="backdrop" id="railBackdrop" aria-hidden="true"></div>
+
+<!-- ============ Workspace ============ -->
+<div class="workspace">
+
+  <!-- Guide rail -->
+  <nav class="rail" id="rail" aria-label="Guide filters">
+    <button class="rail-close" id="railCloseBtn" aria-label="Close the guide">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+
+    <div class="rail-block">
+      <div class="scan-control" id="scanControl">
+        <button class="btn-air" id="scanStartBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Check what is on air</span>
+        </button>
+        <p class="air-hint">Tests every channel the way playback does. Runs only when you start it.</p>
+      </div>
+      <div class="scan-progress hidden" id="scanProgress">
+        <div class="scan-row"><span id="scanProgressLabel">Checking streams</span><span id="scanCount">0 / 809</span></div>
+        <div class="bar-track"><div class="bar-fill" id="scanBar"></div></div>
+        <button class="btn-line" id="scanCancelBtn" style="margin-top:11px;">Cancel</button>
+      </div>
+    </div>
+
+    <div class="rail-block">
+      <div class="block-label">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        On air status
+      </div>
+      <div class="filter-list" id="statusFilters" role="group" aria-label="Filter by stream status">
+        <button class="sf-btn active" data-status="all"><span class="sf-dot all" aria-hidden="true"></span>All channels<span class="sf-n" id="sfAllN">809</span></button>
+        <button class="sf-btn" data-status="up"><span class="sf-dot up" aria-hidden="true"></span>On air<span class="sf-n" id="sfUpN">0</span></button>
+        <button class="sf-btn" data-status="down"><span class="sf-dot down" aria-hidden="true"></span>Off air<span class="sf-n" id="sfDownN">0</span></button>
+        <button class="sf-btn" data-status="unknown"><span class="sf-dot unknown" aria-hidden="true"></span>Unchecked<span class="sf-n" id="sfUnknownN">809</span></button>
+      </div>
+    </div>
+
+    <div class="rail-block">
+      <div class="block-label">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Categories
+      </div>
+      <div class="cat-list" id="catList" role="group" aria-label="Filter by category"></div>
+    </div>
+
+    <div class="rail-ad">
+      <div class="ad-label">Advertisement</div>
+      <div id="container-162c4e7efe200d6dba9deacfdc8961c3"></div>
+    </div>
+  </nav>
+
+  <!-- Channel guide -->
+  <section class="lineup" aria-label="Channel lineup">
+    <div class="lineup-head">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px;"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+      Channel lineup
+    </div>
+    <div class="lineup-scroll" id="listPane"></div>
+  </section>
+
+  <!-- Stage -->
+  <main class="stage" id="stage">
+    <div class="screen" id="playerWrap">
+      <div class="placeholder" id="placeholder">
+        <div class="placeholder-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        </div>
+        <h2>Tune in to a channel</h2>
+        <p>Choose any channel from the lineup to start watching. Search or filter by category to find what you want.</p>
+        <p class="meta" id="placeholderMeta">809 channels in the lineup</p>
+      </div>
+      <video id="video" playsinline style="display:none;"></video>
+
+      <div class="status-tag hidden" id="statusBanner" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span><span id="statusText">Idle</span>
+      </div>
+
+      <div class="error-overlay" id="errorOverlay" role="alert">
+        <div class="error-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12" y2="16.6"/></svg>
+        </div>
+        <p id="errorText">This stream could not be reached.</p>
+        <button class="retry-btn" id="retryBtn">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
+          Retry
+        </button>
+      </div>
+    </div>
+
+    <div class="slate">
+      <div class="slate-logo" id="nowLogo" aria-hidden="true">--</div>
+      <div class="slate-num" id="nowNum">--</div>
+      <div class="slate-meta">
+        <div class="slate-title" id="nowTitle">Nothing playing</div>
+        <div class="slate-sub" id="nowSub">Select a channel to begin</div>
+      </div>
+      <div class="slate-controls">
+        <button class="ctrl-btn" id="muteBtn" aria-label="Mute">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+        <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="80" aria-label="Volume">
+        <button class="ctrl-btn" id="fsBtn" aria-label="Fullscreen">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="banner-strip">
+      <div class="ad-label">Advertisement</div>
+      <div class="banner-reserve" id="bannerAdReserve">
+        <div class="banner-slot" id="bannerAdSlot">
+          <script type="text/javascript">
+            atOptions = { 'key' : '73d466232312223d95e85d225765dd7a', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+          </script>
+          <script type="text/javascript" src="https://www.highperformanceformat.com/73d466232312223d95e85d225765dd7a/invoke.js"></script>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+
+const CHANNELS = [{"name": "JagoNews24 Tv", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1721/output/index.m3u8", "category": "News"}, {"name": "Ekattor HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1705/output/index.m3u8", "category": "News"}, {"name": "INDEPENDENT TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1704/output/index.m3u8", "category": "News"}, {"name": "SOMOY TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1702/output/index.m3u8", "category": "News"}, {"name": "CHANNEL 24", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1710/output/index.m3u8", "category": "News"}, {"name": "21.Channel 24 HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1703/output/index.m3u8", "category": "News"}, {"name": "ATN NEWS", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1706/output/index.m3u8", "category": "News"}, {"name": "29.DBC News", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1728/output/index.m3u8", "category": "News"}, {"name": "News 24 HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1708/output/index.m3u8", "category": "News"}, {"name": "27.Jamuna TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1701/output/index.m3u8", "category": "News"}, {"name": "BTV National", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1709/output/index.m3u8", "category": "Bangla / BD"}, {"name": "Sangsad TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1713/output/index.m3u8", "category": "General"}, {"name": "MOVIE Bangla", "url": "http://alvetv.com/moviebanglatv/8080/index.m3u8", "category": "Bangla / BD"}, {"name": "08.Ekusey TV", "url": "https://ekusheyserver.com/hls-live/livepkgr/_definst_/liveevent/livestream3.m3u8", "category": "General"}, {"name": "13.Desh Tv", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1724/output/index.m3u8", "category": "News"}, {"name": "DEPTO BANGLA HD", "url": "https://byphdgllyk.gpcdn.net/hls/deeptotv/0_1/index.m3u8", "category": "Bangla / BD"}, {"name": "Unknown", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1711/output/index.m3u8", "category": "General"}, {"name": "AKASH-GOO", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1730/output/index.m3u8", "category": "General"}, {"name": "AKASH-GOO-2", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1731/output/index.m3u8", "category": "General"}, {"name": "04.ATN Bangla", "url": "https://stream.ottplus.live/live/zee_bangla_cinema_abr/live/zee_bangla_cinema_720/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Channel I", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1723/output/index.m3u8", "category": "News"}, {"name": "Maasranga TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1722/output/index.m3u8", "category": "Bangla / BD"}, {"name": "SATV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1720/output/index.m3u8", "category": "General"}, {"name": "Banglavision", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1715/output/index.m3u8", "category": "Bangla / BD"}, {"name": "CHANNEL 9 HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1729/output/index.m3u8", "category": "General"}, {"name": "09.NTV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1716/output/index.m3u8", "category": "Bangla / BD"}, {"name": "STAR JALSHA", "url": "https://xfireflix.my.id/mac.php", "category": "General"}, {"name": "ZEE BNGLA", "url": "https://stream.ottplus.live/live/zee_bangla_abr/index.m3u8", "category": "General"}, {"name": "Thikana", "url": "https://5dd3981940faa.streamlock.net:443/thikanatv/thikanatv/playlist.m3u8", "category": "General"}, {"name": "ORANGE BNGLA TV", "url": "https://cdn-4.pishow.tv/live/1499/1499_2.m3u8", "category": "General"}, {"name": "38.Enter 10 Bangla", "url": "https://live-bangla.akamaized.net/liveabr/playlist.m3u8", "category": "Bangla / BD"}, {"name": "DD-bngla", "url": "https://cdn-4.pishow.tv/live/37/37_2.m3u8", "category": "General"}, {"name": "42.Sony Aath", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209611/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Sangeet Bangla", "url": "https://cdn-4.pishow.tv/live/1143/master.m3u8", "category": "Bangla / BD"}, {"name": "JONMOBHUMI TV", "url": "https://cc-r5hupcym5oehh.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-r5hupcym5oehh/SBUM/RunnTV/BollyFlix_IN/BollyFlix_IN.m3u8", "category": "General"}, {"name": "Hi-dosti", "url": "https://cdn-1.pishow.tv/live/224/224_2.m3u8", "category": "General"}, {"name": "shah tv", "url": "https://live-dangal2.akamaized.net/liveabr/pub-iodanga2a26kj2/live_480p/chunks.m3u8", "category": "General"}, {"name": "SHEMAROO-TV", "url": "https://cdn-3.pishow.tv/live/230/master.m3u8", "category": "General"}, {"name": "DANGAL TV", "url": "https://live-dangal.akamaized.net/liveabr/pub-iodang10p4al/live_480p/chunks.m3u8", "category": "Movies"}, {"name": "bhogepuri movie", "url": "https://live-bhojpuri.akamaized.net/liveabr/pub-iobhojpuqbu6yj/live_360p/chunks.m3u8", "category": "Movies"}, {"name": "pcv", "url": "https://padmaonline.duckdns.org:8088/pcv/index.m3u8", "category": "General"}, {"name": "Tara TV", "url": "https://legitpro.co.in/taratv/taratv/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "ZEE Tv", "url": "https://stream.ottplus.live/live/zee_tv_hd_abr/index.m3u8", "category": "General"}, {"name": "AND TV", "url": "https://stream.ottplus.live/live/and_tv_hd_abr/index.m3u8", "category": "General"}, {"name": "ZEE ONE", "url": "https://amg17931-zee-amg17931c6-samsung-au-8872.playouts.now.amagi.tv/playlist/amg17931-asiatvusaltdfast-zeeworld-samsungau/playlist.m3u8", "category": "General"}, {"name": "PK", "url": "https://ml-pull-hwc.myco.io/MixTV/hls/index.m3u8", "category": "General"}, {"name": "DD national", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/40492a64c1db4a1385ba1a397d357d3a/index.m3u8", "category": "General"}, {"name": "DD-PANJAB", "url": "https://d3eyhgoylams0m.cloudfront.net/v1/manifest/93ce20f0f52760bf38be911ff4c91ed02aa2fd92/ed7bd2c7-8d10-4051-b397-2f6b90f99acb/20c8ad14-a158-4a42-8889-e032d070856e/2.m3u8", "category": "General"}, {"name": "GOLDMINES MOVIE", "url": "https://cdn-2.pishow.tv/live/1461/master.m3u8", "category": "Movies"}, {"name": "GOLDMINES MOVIE", "url": "https://cdn-2.pishow.tv/live/1459/1459_2.m3u8", "category": "Movies"}, {"name": "GOLDMINES MOVIE", "url": "https://cdn-2.pishow.tv/live/1460/1460_2.m3u8", "category": "Movies"}, {"name": "DD-VAROT", "url": "https://cdn-1.pishow.tv/live/10/master.m3u8", "category": "General"}, {"name": "08.Ekusey TV", "url": "http://210.4.72.204/hls-live/livepkgr/_definst_/liveevent/livestream3.m3u8", "category": "General"}, {"name": "rongeentv", "url": "https://server.thelegitpro.in/rongeentv/rongeentv/index.m3u8", "category": "Bangla / BD"}, {"name": "epic-BHARAT", "url": "https://cc-p1izg43bk7sj5.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-p1izg43bk7sj5/DIYC/PMSL/IN10/Nazara_IN_B/Nazara_IN_B.m3u8", "category": "General"}, {"name": "Khushboo Bangla", "url": "https://cdn-4.pishow.tv/live/1473/master.m3u8", "category": "Bangla / BD"}, {"name": "FVA SERIES", "url": "https://avaserieshls.wns.live/hls/stream.m3u8", "category": "General"}, {"name": "B4U Bhojpuri", "url": "https://cdn-4.pishow.tv/live/233/233_2.m3u8", "category": "General"}, {"name": "BHOJPURI-CNIMA", "url": "https://live-bhojpuri.akamaized.net/liveabr/playlist.m3u8", "category": "General"}, {"name": "MAHA movie", "url": "https://cdn-6.pishow.tv/live/10007/10007_2.m3u8", "category": "Movies"}, {"name": "JOO MUSIC", "url": "https://sltwohls.wns.live/hls/stream.m3u8", "category": "Music"}, {"name": "36.Peace Tv BanglaBangla", "url": "https://dzkyvlfyge.erbvr.com/PeaceTvBangla/tracks-v3a1/mono.m3u8", "category": "Religious"}, {"name": "DD sports", "url": "https://cdn-6.pishow.tv/live/13/master.m3u8", "category": "Sports"}, {"name": "72.Redbull TV", "url": "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master_3360.m3u8", "category": "Sports"}, {"name": "News Nation", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/6cd2f649739a45ca9de1daf81cc7d0f2/index.m3u8", "category": "News"}, {"name": "India Today", "url": "https://feeds.intoday.in/hltapps/api/master.m3u8", "category": "General"}, {"name": "OAN", "url": "https://a-cdn.klowdtv.com/live1/oan_720p/playlist.m3u8", "category": "General"}, {"name": "Iran Press", "url": "https://live.presstv.ir/hls/presstv_5_482/index.m3u8", "category": "General"}, {"name": "AlJazeera", "url": "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8", "category": "News"}, {"name": "DW News", "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8", "category": "News"}, {"name": "Wion", "url": "https://d7x8z4yuq42qn.cloudfront.net/index_7.m3u8", "category": "News"}, {"name": "TV9 Bangla", "url": "https://dyjmyiv3bp2ez.cloudfront.net/pub-iotv9banaen8yq/liveabr/playlist.m3u8", "category": "Bangla / BD"}, {"name": "TRT World", "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8", "category": "General"}, {"name": "CNA News", "url": "https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index_5.m3u8", "category": "News"}, {"name": "Enter10 Bangla", "url": "https://amg01448-samsungin-enterr10bangla-samsungin-ad-gg.amagi.tv/playlist/amg01448-samsungin-enterr10bangla-samsungin/playlist.m3u8", "category": "Bangla / BD"}, {"name": "MU", "url": "https://vodzong.mjunoon.tv:8087/streamtest/8XM-131/playlist.m3u8", "category": "General"}, {"name": "ATN BANGLA UK", "url": "https://app.ncare.live/live-orgin/atnbanglauk-off.stream/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Pratidin Time", "url": "https://server.thelegitpro.in/pratidintime/pratidintime/index.fmp4.m3u8", "category": "General"}, {"name": "Pratham Khabar 24x7", "url": "https://legitpro.co.in/hls2/newstime/index.m3u8", "category": "General"}, {"name": "Enter 10 Bangla", "url": "https://live-bangla.akamaized.net/liveabr/pub-iobanglakp3sff/live_240p/chunks.m3u8", "category": "Bangla / BD"}, {"name": "Ctv nakd Plus", "url": "https://legitpro.co.in/ctvnakdplus/index.m3u8", "category": "General"}, {"name": "Cn News", "url": "https://legitpro.co.in/cnnnews/index.m3u8", "category": "News"}, {"name": "9XM", "url": "http://103.175.73.12:8080/live/155/155_0.m3u8", "category": "Music"}, {"name": "E24", "url": "http://103.175.73.12:8080/live/159/159_0.m3u8", "category": "General"}, {"name": "Music India", "url": "http://103.175.73.12:8080/live/158/158_0.m3u8", "category": "Music"}, {"name": "Deshi TV", "url": "https://deshitv.deshitv24.net/live/myStream/playlist.m3u8", "category": "General"}, {"name": "Rongeen TV", "url": "https://server.thelegitpro.in/rongeentv/rongeentv/tracks-v1a1/mono.m3u8", "category": "Bangla / BD"}, {"name": "DW NEWS", "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream02/streamPlaylist.m3u8", "category": "News"}, {"name": "DW English", "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8", "category": "General"}, {"name": "PBS Kids", "url": "https://2-fss-2.streamhoster.com/pl_140/amlst:200914-1298290/playlist.m3u8", "category": "Documentary"}, {"name": "History HD", "url": "http://151.80.18.177:86/Histoire/index.m3u8", "category": "Documentary"}, {"name": "Discovery Hindi", "url": "https://d1g8wgjurz8via.cloudfront.net/bpk-tv/Discoverychannel2/default/manifest.mpd", "category": "Documentary"}, {"name": "Adventure Earth", "url": "https://autentic-adventure-earth-1-eu.rakuten.wurl.tv/playlist.m3u8", "category": "General"}, {"name": "Cartoon Network", "url": "https://s3.ideationtec.live/Cartoon_Network/Cartoon_Network.m3u8", "category": "Documentary"}, {"name": "ENTER 10 BANGLA", "url": "https://live-bangla.akamaized.net/liveabr/pub-iobanglakp3sff/live_720p/chunks.m3u8", "category": "Bangla / BD"}, {"name": "KTV Sport Plus", "url": "https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8", "category": "Sports"}, {"name": "Bahrain Sports 1", "url": "https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8", "category": "Sports"}, {"name": "NBC Sports", "url": "https://xumo-xumoent-vc-122-sjv70.fast.nbcuni.com/live/master.m3u8", "category": "Sports"}, {"name": "Oman Sports TV", "url": "https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8", "category": "Sports"}, {"name": "Goal TV", "url": "https://streams2.sofast.tv/sofastplayout/WiseM3U8_1/master.m3u8", "category": "General"}, {"name": "Movie Sphere", "url": "https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8", "category": "Movies"}, {"name": "Rakuten Movies", "url": "https://0145451975a64b35866170fd2e8fa486.mediatailor.eu-west-1.amazonaws.com/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-LiveChannel-5987/master.m3u8", "category": "Movies"}, {"name": "World War TV", "url": "https://aenetworks-worldwartv-rakuten.amagi.tv/playlist.m3u8", "category": "General"}, {"name": "Cowboy Movie Channel", "url": "https://streams2.sofast.tv/sofastplayout/32eb332e-f644-46e5-ad91-e55ad80d14f7_0_HLS/master.m3u8", "category": "Movies"}, {"name": "CMAC TV", "url": "https://reflect-vod-cmac.cablecast.tv/live-11/live/stream-2/live.m3u8", "category": "General"}, {"name": "Animal Planet HD", "url": "https://tiger-hub.vercel.app@vodzong.mjunoon.tv:8087/streamtest/Animal-Planet-158-3/playlist.m3u8", "category": "Documentary"}, {"name": "Crimes", "url": "https://nomawnoijl.gpcdn.net/akash/crimes/playlist.m3u8", "category": "General"}, {"name": "Luxel HD", "url": "https://nomawnoijl.gpcdn.net/akash/luxell/playlist.m3u8", "category": "General"}, {"name": "Party Universe", "url": "https://nomawnoijl.gpcdn.net/akash/partyuniverse/playlist.m3u8", "category": "General"}, {"name": "Screem", "url": "https://nomawnoijl.gpcdn.net/akash/screem/playlist.m3u8", "category": "General"}, {"name": "Superrix HD", "url": "https://nomawnoijl.gpcdn.net/akash/superrix/playlist.m3u8", "category": "General"}, {"name": "Uniques HD", "url": "https://nomawnoijl.gpcdn.net/akash/uniques/playlist.m3u8", "category": "General"}, {"name": "Cineedge HD", "url": "https://nomawnoijl.gpcdn.net/akash/cineedge/playlist.m3u8", "category": "General"}, {"name": "Originals", "url": "https://nomawnoijl.gpcdn.net/akash/originals/playlist.m3u8", "category": "General"}, {"name": "Hindi Hits HD", "url": "http://146.59.253.52:8080/hindihitshd/index.m3u8", "category": "General"}, {"name": "NDTV English", "url": "https://ndtv24x7elemarchana.akamaized.net/hls/live/2003678/ndtv24x7/master.m3u8", "category": "News"}, {"name": "YRF Music HD", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01412-xiaomiasia-yrfmusic-xiaomi/playlist.m3u8", "category": "Music"}, {"name": "Epic", "url": "http://epiconvh.akamaized.net/live/epic/master.m3u8", "category": "General"}, {"name": "JAGO NEWS 24", "url": "https://app.ncare.live/live-orgin/jagonews24.stream/playlist.m3u8", "category": "News"}, {"name": "NRB TV", "url": "https://app.ncare.live/live-orgin/nrb-eu.stream/playlist.m3u8", "category": "General"}, {"name": "ABP ANNANDA", "url": "https://amg01448-samsungin-abpananda-samsungin-ad-pw.amagi.tv/playlist/amg01448-samsungin-abpananda-samsungin/playlist.m3u8", "category": "News"}, {"name": "MISSION TV", "url": "http://live.dataplayer.in:8080/live/missiontv.m3u8", "category": "General"}, {"name": "Positive", "url": "http://hksk.dataplayer.in:8080/channel1.m3u8", "category": "General"}, {"name": "DD Assam", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/d380bf5c167b4319a46cdd8204bc26b2/index.m3u8", "category": "General"}, {"name": "DD Trippura", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/52b998e9510d41c29ad2ceca8ea3d849/index_3.m3u8", "category": "General"}, {"name": "News 18 Assam", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Assam_North_East_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News 18 Bangla", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Bangla_NW18_MOB/output01/master.m3u8", "category": "Bangla / BD"}, {"name": "Kaliyaganj TV Kirton", "url": "https://server.playontv.in/mmix/index.m3u8", "category": "General"}, {"name": "Bhi Channel", "url": "https://server.livelegitpro.in/bhichannel/bhichannel/index.m3u8", "category": "General"}, {"name": "Home Tv", "url": "https://server.playontv.in/hometv/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "Neb harat 24", "url": "https://ott.livelegitpro.in:9899/nebharat24/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "RENGONI", "url": "https://cdn-7.pishow.tv/live/10018/master.m3u8", "category": "General"}, {"name": "MINIMAX", "url": "https://s2.ideationtec.live/MiniMax/MiniMax.m3u8", "category": "General"}, {"name": "Minimax", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/7ff57cc9046b4c188b51a0d506f36e7f/index_3.m3u8", "category": "General"}, {"name": "Unknown", "url": "https://vodzong.mjunoon.tv:8087/streamtest/disckids-157-1/playlist.m3u8", "category": "General"}, {"name": "Na!oc", "url": "http://ott.watch/stream/D3FX33QMIH1/339.m3u8", "category": "General"}, {"name": "Love Nature", "url": "https://cdn1.logichost.in/ajmantv/live/playlist.m3u8", "category": "General"}, {"name": "Jungle Book", "url": "https://cc-4bhi5osabejc9.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-4bhi5osabejc9/junglebook.m3u8", "category": "General"}, {"name": "Wild Life", "url": "https://wildearth-plex.amagi.tv/master.m3u8", "category": "General"}, {"name": "Bein", "url": "https://edge22.776740.ir.cdn.ir/hls2/sport.m3u8", "category": "Sports"}, {"name": "D-Sports", "url": "https://1nyaler.streamhostingcdn.top/stream/106/index.m3u8", "category": "Sports"}, {"name": "Z Bangla", "url": "https://d1g8wgjurz8via.cloudfront.net/bpk-tv/ColorsHD/default/Zeebanglahd.m3u8", "category": "Bangla / BD"}, {"name": "WIN Sports", "url": "https://1nyaler.streamhostingcdn.top/stream/32/index.m3u8", "category": "Sports"}, {"name": "Unite 8 Sports 1 HD", "url": "http://starhub.pro/live/farhat-3379/67897-913379/741567.ts", "category": "Sports"}, {"name": "TVP Sports", "url": "https://1nyaler.streamhostingcdn.top/stream/89/index.m3u8", "category": "Sports"}, {"name": "Bein Sports 1", "url": "https://1nyaler.streamhostingcdn.top/stream/23/index.m3u8", "category": "Sports"}, {"name": "beIN SPORTS 1 UHD", "url": "http://proxpanel.cc/h1wqD6CY/byxHYgX/707929.ts", "category": "Sports"}, {"name": "M6", "url": "https://tv.beyondtaxconsultants.com/api/robi/lps/http://151.80.18.177:86/M6_HD/index.m3u8", "category": "General"}, {"name": "S Football", "url": "http://rgkkw.live/live/1Aoen7elp5/IgMJ60tmAa/745149.ts", "category": "Sports"}, {"name": "Telemundo", "url": "https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master.m3u8", "category": "General"}, {"name": "ESPN S2", "url": "http://186.33.40.97:8789/play/20", "category": "Sports"}, {"name": "Tudn Sports", "url": "https://1nyaler.streamhostingcdn.top/stream/52/index.m3u8", "category": "Sports"}, {"name": "BeIN Sports 1", "url": "http://41.205.70.146/BEINSPORT1/index.m3u8", "category": "Sports"}, {"name": "R Plus News", "url": "https://thelegitpro.in/pntv/rplusnews24x7/index.m3u8", "category": "News"}, {"name": "Kolkata Tv", "url": "https://cdn.ottlive.co.in/kolkatatv/index.m3u8", "category": "News"}, {"name": "Tribe TV", "url": "https://server.livelegitpro.in:9899/tribetv/tribetv/index.m3u8", "category": "General"}, {"name": "JAMUNA TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1701/output/1701-audio_113312_eng=113200-video=1692000.m3u8", "category": "News"}, {"name": "Ekattor TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1705/output/1705-audio_113352_eng=113200-video=1692000.m3u8", "category": "News"}, {"name": "Bangla Jago TV", "url": "http://banglajagotv.livebox.co.in:80/banglajagohls/24x7.m3u8", "category": "Bangla / BD"}, {"name": "Zee 24 Ghanta", "url": "https://d2dsoyvkr33m05.cloudfront.net/index_1.m3u8", "category": "News"}, {"name": "Calcutta News", "url": "https://akdnetwork.co.in/live/cnnew/index.m3u8", "category": "News"}, {"name": "News18 Bangla", "url": "https://amg01448-samsungin-news18bangla-samsungin-ad-qy.amagi.tv/ts-eu-w1-n2/playlist/amg01448-samsungin-news18bangla-samsungin/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Republic Bangla", "url": "https://vg-republictvyupp.akamaized.net/ptnr-yuppt/v1/manifest/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-613605/93d674ab-f7a0-404e-88b2-b4f163373dbe/0.m3u8", "category": "Bangla / BD"}, {"name": "High News", "url": "http://highmedia.livebox.co.in:80/HIGHNEWShls/LIVE.m3u8", "category": "News"}, {"name": "TBN 24 USA", "url": "http://cdn01.palki.tv/live/TBN24-M/index.m3u8", "category": "General"}, {"name": "Somoy TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1702/output/1702.m3u8", "category": "News"}, {"name": "Independent TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1704/output/1704.m3u8", "category": "News"}, {"name": "Ekattor TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1705/output/1705.m3u8", "category": "News"}, {"name": "ATN News", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1706/output/1706.m3u8", "category": "News"}, {"name": "Star News", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1710/output/1701.m3u8", "category": "News"}, {"name": "Channel 24", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1703/output/1703.m3u8", "category": "News"}, {"name": "DBC News", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1728/output/1728.m3u8", "category": "News"}, {"name": "ATN Bangla UK", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/atnbanglauk-off.stream/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Orange Bangla TV", "url": "https://cdn-4.pishow.tv/live/1499/master.m3u8", "category": "Bangla / BD"}, {"name": "NTV HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1716/output/1716-audio_113462_eng=113200-video=1692000.m3u8", "category": "Bangla / BD"}, {"name": "Colors Bangla HD", "url": "https://iptvcable.netlify.app/Altogether-007/Kolkata/ColorsBanglaHD.m3u8", "category": "Bangla / BD"}, {"name": "Bangla+ HD", "url": "https://live-stream.utkalbongo.com/hls/livebanglatvstream.m3u8", "category": "Bangla / BD"}, {"name": "R Plus Gold", "url": "https://thelegitpro.in/pntv/rplusnews24x7/tracks-v1a1/mono.m3u8", "category": "Movies"}, {"name": "NTV TV UK", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/ntvuk00332211.stream/playlist.m3u8", "category": "Bangla / BD"}, {"name": "STAR JALSHA HD", "url": "https://catchup.yuppcdn.net/amazonv2/36/preview/starjalsha/master/chunklist.m3u8", "category": "General"}, {"name": "Maasranga TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1722/output/1722.m3u8", "category": "Bangla / BD"}, {"name": "NTV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1716/output/1716.m3u8", "category": "Bangla / BD"}, {"name": "SATV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1720/output/1720.m3u8", "category": "General"}, {"name": "Deepto TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1711/output/1711.m3u8", "category": "Bangla / BD"}, {"name": "Channel 9", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1729/output/1729.m3u8", "category": "General"}, {"name": "Desh TV", "url": "https://bozztv.com/rongo/rongo-DeshTV/tracks-v1a1/mono.m3u8", "category": "News"}, {"name": "Nexus Television", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/nexustv.stream/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "Global TV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/Global-tv.stream/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "Desh TV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/deshtv.stream/tracks-v1a1/mono.m3u8", "category": "News"}, {"name": "Mohona TV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/mohonatv.stream/tracks-v1a1/mono.m3u8", "category": "News"}, {"name": "Movie Bangla", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/moviebanglalink2.stream/tracks-v1a1/mono.m3u8", "category": "Bangla / BD"}, {"name": "MY TV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/mytv-up-off.stream/tracks-v1a1/mono.m3u8", "category": "Bangla / BD"}, {"name": "Rajdhani TV", "url": "https://stream.shariarsuvo.com/hls5/rajdhanicable.m3u8", "category": "General"}, {"name": "RTV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/rtv-sg.stream/tracks-v1a1/mono.m3u8", "category": "News"}, {"name": "Somoy TV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1702/output/1702-audio_113322_eng=113200-video=2202800.m3u8", "category": "News"}, {"name": "2 Tv Sports FIFA Worldcup Server 2", "url": "https://tv.cdn.xsg.ge/gpb-2tv/index.m3u8", "category": "Sports"}, {"name": "2 Tv Sports FIFA Worldcup", "url": "https://tv.cdn.xsg.ge/gpb-2tv/tracks-v1a1/mono.ts.m3u8", "category": "Sports"}, {"name": "Channel 1 TV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/channel1bd.stream/tracks-v1a1/mono.m3u8", "category": "General"}, {"name": "Euro TV", "url": "https://stream.ottplus.bd/live/euro_sports_hd_abr/live/euro_sports_hd/chunks.m3u8", "category": "General"}, {"name": "Star Jalsha", "url": "https://yupptvcatchupire.yuppcdn.net/preview/starjalsha/1800.m3u8", "category": "General"}, {"name": "South India Movie", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209593/tracks-v1a1/mono.ts.m3u8", "category": "Movies"}, {"name": "Cricket Gold", "url": "https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/manifest/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/bfc6a36e-c250-4afe-b6c9-2bc57855bb7d/4.m3u8", "category": "Sports"}, {"name": "G Series Drama", "url": "https://vods2.aynaott.com/gseriesDrama/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Goldmines", "url": "https://cdn-2.pishow.tv/live/1459/master.m3u8", "category": "Movies"}, {"name": "SRK Tv", "url": "https://srknowapp.ncare.live/srktvhlswodrm/srktv.stream/playlist.m3u8", "category": "General"}, {"name": "B4U Movies", "url": "https://amg00877-b4unew-amg00877c2-xiaomi-in-5489.playouts.now.amagi.tv/playlist.m3u8", "category": "Movies"}, {"name": "Action Hollywood", "url": "https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg01076-lightningintern-actionhollywood-samsungnz/playlist.m3u8", "category": "General"}, {"name": "9X Tashan", "url": "https://wiselp.wiseplayout.com/9X_Tashan/master.m3u8", "category": "General"}, {"name": "9X Jalwa", "url": "https://wiselp.wiseplayout.com/9X_Jalwa/master.m3u8", "category": "General"}, {"name": "9X Jhakaas", "url": "https://wiselp.wiseplayout.com/9X_Jhakaas/master.m3u8", "category": "General"}, {"name": "Channel 9 HD", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1729/output/1729-audio_113592_eng=113200-video=1181200.m3u8", "category": "General"}, {"name": "Albania Music", "url": "https://albportal.net/albkanalemusic.m3u8", "category": "Music"}, {"name": "Party Universe", "url": "https://nomawnoijl.gpcdn.net/akash/partyuniverse/chunks.m3u8", "category": "General"}, {"name": "Hindi Classic 24", "url": "https://vods2.aynaott.com/hindimovies/index.m3u8", "category": "General"}, {"name": "Motu Patlu", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209622/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Bantul The Great", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209869/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Doraemon TV", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209902/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Oggy and the Cockroaches", "url": "https://live20.bozztv.com/giatvplayout7/giatv-210728/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Mr Bean Animated", "url": "https://amg00627-amg00627c29-rakuten-it-3989.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanitcc-rakutenit/playlist.m3u8", "category": "General"}, {"name": "Channel 24", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1703/output/1703-audio_113332_eng=113200-video=2202800.m3u8", "category": "News"}, {"name": "Tom &amp; Jerry TV", "url": "https://live20.bozztv.com/giatvplayout7/giatv-208314/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Channel S TV", "url": "https://app.ncare.live/live-orgin/channels.stream/live-orgin/channels.stream/chunks.m3u8", "category": "General"}, {"name": "Star News", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1710/output/1710-audio_113402_eng=113200-video=1181200.m3u8", "category": "News"}, {"name": "Jago News 24", "url": "https://app.ncare.live/live-orgin/jagonews24.stream/live-orgin/jagonews24.stream/chunks.m3u8", "category": "News"}, {"name": "NTV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1716/output/1716-audio_113462_eng=113200-video=1181200.m3u8", "category": "Bangla / BD"}, {"name": "GTV", "url": "https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/gazibdz.stream/tracks-v1a1/mono.m3u8", "category": "Sports"}, {"name": "BTV", "url": "http://180.94.28.28:8097//BTV/index.fmp4.m3u8", "category": "Bangla / BD"}, {"name": "PTV-Sports", "url": "http://180.94.28.28:8097//PTV-Sports/index.fmp4.m3u8", "category": "Sports"}, {"name": "616 Sports 4K", "url": "http://starhub.pro/live/farhat-3379/67897-913379/745270.ts", "category": "Sports"}, {"name": "Caze Tv Brazil", "url": "https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/1080p-vtt/index.m3u8", "category": "General"}, {"name": "Fussball Tv B", "url": "http://starhub.pro/live/farhat-3379/67897-913379/745269.ts", "category": "General"}, {"name": "Asian TV", "url": "https://mtlivestream.com/hls/asian/ytlive/index.m3u8", "category": "Bangla / BD"}, {"name": "Bangla Vision", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1715/output/1715-audio_113452_eng=113200-video=1181200.m3u8", "category": "Bangla / BD"}, {"name": "Republic Bangla", "url": "https://vg-republictvlive.akamaized.net/v1/manifest/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-456368/06e5afc2-a022-4e51-9131-4e33a6207c5c/1.m3u8", "category": "Bangla / BD"}, {"name": "Discovery Bangla", "url": "http://103.180.212.191:3500/live/573.m3u8", "category": "Bangla / BD"}, {"name": "Discovery Hindi", "url": "http://103.180.212.191:3500/live/3428.m3u8", "category": "Documentary"}, {"name": "Geography HD", "url": "http://202.70.146.135:8000/play/a05o/index.m3u8", "category": "General"}, {"name": "BBC Earth", "url": "https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist540p.m3u8", "category": "News"}, {"name": "BEIN SPORTS 4", "url": "https://bein-esp-xumo.amagi.tv/playlistR1080p.m3u8", "category": "Sports"}, {"name": "SS Cricket", "url": "https://atc.hopto.org/sly-sprts-cricket-hd-sport/playlist.m3u8", "category": "Sports"}, {"name": "Me TV", "url": "http://103.175.242.10:8080/metv/index.m3u8", "category": "General"}, {"name": "BTV", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1709/output/1709.m3u8", "category": "Bangla / BD"}, {"name": "Zoom", "url": "https://d2esfk1pb9cdob.cloudfront.net/master.m3u8", "category": "General"}, {"name": "Zee Action", "url": "http://103.175.73.12:8080/live/270/270_0.m3u8", "category": "General"}, {"name": "095. GOLDMINES", "url": "http://103.175.73.12:8080/live/53/master.m3u8", "category": "Movies"}, {"name": "096. Goldmines Movies", "url": "http://103.175.73.12:8080/live/51/master.m3u8", "category": "Movies"}, {"name": "Bein Sports 1", "url": "https://amg01334-beinsportsllc-beinxtraesp-localnow-aekzc.amagi.tv/playlistR1080p.m3u8", "category": "Sports"}, {"name": "Star Sports 1 HD", "url": "http://41.205.93.154/STARSPORTS1/index.m3u8", "category": "Sports"}, {"name": "REAL MADRID TV", "url": "https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/bitrate_3.m3u8", "category": "General"}, {"name": "BEIN SPORT EXTRA", "url": "https://bein-esp-xumo.amagi.tv/playlistR720P.m3u8", "category": "Sports"}, {"name": "IDMANTV", "url": "https://str2.yodacdn.net/idman_300_to_small/tracks-v1a1/mono.m3u8", "category": "Bangla / BD"}, {"name": "SKY SPORTS ACTION", "url": "http://sewv654wfcsdwfi87fwvgbngh.siauliairsavlt.pw/iptv/VCQ4ADX96VH4G8PY7URBWRQU/9155/index.m3u8", "category": "Sports"}, {"name": "SKY SPORT LALIGA", "url": "http://179.60.224.196:8000/play/a0i7/index.m3u8", "category": "Sports"}, {"name": "FGN", "url": "http://103.175.73.12:8080/live/856/856_0.m3u8", "category": "General"}, {"name": "GO 3 sport 1 hd", "url": "http://ytoxw6un.ottclub.xyz/iptv/KCUHA6DGYYVA8ZZFUPQV3KZH/18000/index.m3u8", "category": "Sports"}, {"name": "GO 3 sport 2 hd", "url": "http://ytoxw6un.ottclub.xyz/iptv/KCUHA6DGYYVA8ZZFUPQV3KZH/18001/index.m3u8", "category": "Sports"}, {"name": "Caze TV BR", "url": "https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/Caze_TV.m3u8", "category": "General"}, {"name": "Football World Cup 2026", "url": "http://ytoxw6un.ottclub.xyz/iptv/KCUHA6DGYYVA8ZZFUPQV3KZH/6408/index.m3u8", "category": "Sports"}, {"name": "FANCODE", "url": "https://otte.live.fly.ww.aiv-cdn.net/sin-nitro/live/clients/dash-sd/enc/v8g0dlo4z8/out/v1/946019f85dc64ae99ff9ce64a9727a62/cenc-sd.mpd", "category": "General"}, {"name": "DAZN FAST", "url": "https://ac-003.live.p7s1video.net/63f8995e/t_003/dazn-fast-hd/cenc-default.mpd", "category": "Sports"}, {"name": "FOX NY", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00488-foxdigital-wnyw-lgus/playlist.m3u8", "category": "General"}, {"name": "FOX 11 Green Bay WI", "url": "https://linear-702.frequency.stream/dist/stirr/702/hls/master/playlist.m3u8", "category": "General"}, {"name": "FOX Sports 2", "url": "http://190.61.101.11:7050/play/a08v/index.m3u8", "category": "Sports"}, {"name": "Telemundo", "url": "https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master_720.m3u8", "category": "General"}, {"name": "Fox Deportes", "url": "http://23.237.104.106:8080/USA_FOX_DEPORTES/index.m3u8", "category": "Sports"}, {"name": "Bein US", "url": "http://23.237.104.106:8080/USA_BEIN/index.m3u8", "category": "Sports"}, {"name": "Dazn 2", "url": "http://23.237.104.106:8080/DAZN_2/index.m3u8", "category": "Sports"}, {"name": "Dazn 3", "url": "http://23.237.104.106:8080/DAZN_3/index.m3u8", "category": "Sports"}, {"name": "Dazn 6", "url": "http://23.237.104.106:8080/DAZN_6/index.m3u8", "category": "Sports"}, {"name": "DSports", "url": "http://181.64.27.65:8000/play/a0dq/index.m3u8", "category": "Sports"}, {"name": "DSports", "url": "http://190.117.20.37:8000/play/a08d/index.m3u", "category": "Sports"}, {"name": "DSports", "url": "http://8.243.126.131:8000/play/a05a/index.m3u8", "category": "Sports"}, {"name": "Bein Xtra", "url": "https://d9ssxzmclhfo4.cloudfront.net/bein_sports720p.m3u8", "category": "Sports"}, {"name": "FOX Sports", "url": "https://d1jzu95oc8fgt3.cloudfront.net/FOX_Sports720p.m3u8", "category": "Sports"}, {"name": "Caze TV", "url": "https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/720p-vtt/index.m3u8", "category": "General"}, {"name": "CT SPORT HD", "url": "http://88.212.15.19/live/test_ctsport_25p/playlist.m3u8", "category": "Sports"}, {"name": "TYC SPORTS FUENTE 2", "url": "http://tv.zeuspro.xyz:8080/peterordonez/OKEtJocXkL/157580", "category": "Sports"}, {"name": "TELEFE FUENTE 1", "url": "http://tv.zeuspro.xyz:8080/peterordonez/OKEtJocXkL/157590", "category": "General"}, {"name": "RCN", "url": "http://181.78.211.244:8005/play/a0ak/index.m3u8", "category": "General"}, {"name": "Caracol", "url": "http://181.78.8.199:8000/play/a0b0/index.m3u8", "category": "General"}, {"name": "real Madrid TV", "url": "https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8", "category": "General"}, {"name": "Choppertown", "url": "https://7d8dc76d676946ec8d372d4ed7b22333.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-11-CHOPPERTOWN-SPORTSTRIBAL/mt/sportstribaltv/11/hls/master/playlist.m3u8", "category": "General"}, {"name": "Commune", "url": "https://082cdda06abe450a84acd825e814a6b8.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/SportsTribal-eu_Commune-1/playlist.m3u8", "category": "General"}, {"name": "Cricket Gold", "url": "https://d1nj4u39ja4cn0.cloudfront.net/v1/master/9d062541f2ff39b5c0f48b743c6411d25f62fc25/FLS-MuxIP-CricketGold/418.m3u8", "category": "Sports"}, {"name": "Documentary", "url": "https://a38d899367d24b1197db60dedfa80262.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-887-DOCUMENTARYINTERNATIONAL-FREELIVESPORTS/mt/freelivesports/887/hls/master/playlist.m3u8", "category": "Documentary"}, {"name": "Drone TV", "url": "https://a480c1a918694b47b63f7ba07a0f1dc2.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/SportsTribal-eu_DroneTV/playlist.m3u8", "category": "General"}, {"name": "Field & Stream", "url": "https://3100d8a6ad764beb9da3c6ebf285ba1b.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-600-OUTDOORAMERICA-FREELIVESPORTS/mt/freelivesports/600/hls/master/playlist.m3u8", "category": "General"}, {"name": "FIGHT NETWORK", "url": "https://amg00966-amg00966c10-amgplt0201.playout.now3.amagi.tv/playlist/amg00966-amg00966c10-amgplt0201/playlist.m3u8", "category": "General"}, {"name": "FUEL TV", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01074-fueltv-fueltvemeaen-sportstribal/playlist.m3u8", "category": "General"}, {"name": "GCTV", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00585-sportstribaltv-gctv-sportstribal/playlist.m3u8", "category": "General"}, {"name": "GoPro", "url": "https://3a1b4d927c02473b806350cc162d271f.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-891-GOPRO-FREELIVESPORTS/mt/freelivesports/891/hls/master/playlist.m3u8", "category": "General"}, {"name": "H20 TV", "url": "https://1261a78709344810a5b834d397509879.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-738-H2OTV-SPORTSTRIBALTV/mt/sportstribaltv/738/hls/master/playlist.m3u8", "category": "General"}, {"name": "Hard Knocks", "url": "https://d3uyzhwvmemdyf.cloudfront.net/v1/master/9d062541f2ff39b5c0f48b743c6411d25f62fc25/HardKnocks-SportsTribalV2/121.m3u8", "category": "General"}, {"name": "Harlem Globetrotters", "url": "https://32d0f0785a2a46d28117199f63ad73ea.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/SportsTribal-eu_TheHarlemGlobeTrotters/playlist.m3u8", "category": "General"}, {"name": "Horse & Country", "url": "https://hncfree-sportstribal.amagi.tv/hls/amagi_hls_data_sportstri-hncfree-sportstribal/CDN/playlist.m3u8", "category": "General"}, {"name": "win", "url": "http://8.243.126.131:8000/play/a025/index.m3u8", "category": "General"}, {"name": "WIN SPORTS", "url": "http://181.78.71.71:18000/play/a03p/index.m3u8", "category": "Sports"}, {"name": "win", "url": "http://190.60.37.154:45000/play/a00q/index.m3u8", "category": "General"}, {"name": "DSPORTS 1", "url": "http://190.117.20.37:8000/play/a08d/index.m3u8", "category": "Sports"}, {"name": "tnt sport", "url": "http://205.235.6.29:8000/play/a0xa/index.m3u8", "category": "Sports"}, {"name": "tnt sport premium", "url": "http://205.235.6.29:8000/play/a104/index.m3u8", "category": "Sports"}, {"name": "espn", "url": "http://205.235.6.29:8000/play/a0zf/index.m3u8", "category": "Sports"}, {"name": "espn 7", "url": "http://205.235.6.29:8000/play/a0zv/index.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS", "url": "https://amg01334-beinsportsllc-beinxtraesp-localnow-aekzc.amagi.tv/playlist.m3u8", "category": "Sports"}, {"name": "ESPN PREMIUM CHI", "url": "http://186.33.40.97:8789/play/22", "category": "Sports"}, {"name": "WIN SPORTS", "url": "http://190.60.39.195:8000/play/a0ug/index.m3u8", "category": "Sports"}, {"name": "ESPN ARG", "url": "http://45.170.130.224:8000/play/a04l/index.m3u8", "category": "Sports"}, {"name": "ARG ESPN 2", "url": "http://rlatinop.com:8880/josesosa547tv/FFy5GgKfmFgh/327915", "category": "Sports"}, {"name": "ARG ESPN 3", "url": "http://rlatinop.com:8880/josesosa547tv/FFy5GgKfmFgh/327916", "category": "Sports"}, {"name": "ARG ESPN PREMIUM", "url": "http://rlatinop.com:8880/josesosa547tv/FFy5GgKfmFgh/327917", "category": "Sports"}, {"name": "ARG ESPN PREMIUM OP2", "url": "http://rlatinop.com:8880/josesosa547tv/FFy5GgKfmFgh/377719", "category": "Sports"}, {"name": "DAZN 1", "url": "http://znty.dyndns.org:5010/hls/eleven1.m3u8", "category": "Sports"}, {"name": "DAZN 2", "url": "http://znty.dyndns.org:5010/hls/eleven2.m3u8", "category": "Sports"}, {"name": "DAZN 3", "url": "http://znty.dyndns.org:5010/hls/eleven3.m3u8", "category": "Sports"}, {"name": "DAZN 4", "url": "http://znty.dyndns.org:5010/hls/eleven4.m3u8", "category": "Sports"}, {"name": "DAZN 5", "url": "http://znty.dyndns.org:5010/hls/eleven5.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS 4 HD", "url": "http://foxbleu-cdn.com/live/e8:aa:cb:c4:bf:92/aMzpeeG/78381.ts", "category": "Sports"}, {"name": "BEIN SPORTS 5 HD", "url": "http://foxbleu-cdn.com/live/e8:aa:cb:c4:bf:92/aMzpeeG/78382.ts", "category": "Sports"}, {"name": "BEIN SPORTS 6 HD", "url": "http://foxbleu-cdn.com/live/e8:aa:cb:c4:bf:92/aMzpeeG/78383.ts", "category": "Sports"}, {"name": "RTI 1", "url": "http://69.64.57.208:8080/rti1/playlist.m3u8", "category": "General"}, {"name": "RTI 2", "url": "http://69.64.57.208:8080/rti2/playlist.m3u8", "category": "General"}, {"name": "BEIN Sports 2 1080P", "url": "https://andro.226503.xyz/checklist/androstreamlivebs2.m3u8", "category": "Sports"}, {"name": "BEIN Sports 3 1080P", "url": "https://andro.226503.xyz/checklist/androstreamlivebs3.m3u8", "category": "Sports"}, {"name": "BEIN Sports 4 1080P", "url": "https://andro.226503.xyz/checklist/androstreamlivebs4.m3u8", "category": "Sports"}, {"name": "BEIN Sports 5 1080P", "url": "https://andro.226503.xyz/checklist/androstreamlivebs5.m3u8", "category": "Sports"}, {"name": "ESPN", "url": "http://181.118.158.103:8000/play/a038/index.m3u8", "category": "Sports"}, {"name": "ESPN 2", "url": "http://181.118.158.103:8000/play/a039/index.m3u8", "category": "Sports"}, {"name": "TNT Sports", "url": "http://45.232.210.1:18000/play/a08x/index.m3u8", "category": "Sports"}, {"name": "TNT Sports", "url": "http://45.181.122.46:8090/play/a04m", "category": "Sports"}, {"name": "TNT Premium", "url": "http://38.226.210.46:8000/play/a05m/index.m3u8", "category": "General"}, {"name": "TNT Premium", "url": "http://daleplaytv.vip:80//live/123MMM/654321/276334.ts", "category": "General"}, {"name": "ESPN 2", "url": "http://181.176.155.7:8090/play/a1vv/index.m3u8", "category": "Sports"}, {"name": "ESPN 2", "url": "http://45.167.1.136:8000/play/a06b", "category": "Sports"}, {"name": "ESPN 3", "url": "http://45.167.1.136:8000/play/a02k", "category": "Sports"}, {"name": "ESPN 3", "url": "http://45.181.122.46:8090/play/a01t", "category": "Sports"}, {"name": "ESPN 4", "url": "http://45.167.1.136:8000/play/a02l", "category": "Sports"}, {"name": "ESPN 4", "url": "http://daleplaytv.vip:80//live/123MMM/654321/360928.ts", "category": "Sports"}, {"name": "ESPN 5", "url": "http://45.167.1.136:8000/play/a04g", "category": "Sports"}, {"name": "ESPN 5", "url": "http://daleplaytv.vip:80//live/123MMM/654321/306878.ts", "category": "Sports"}, {"name": "ESPN 6", "url": "http://45.167.1.136:8000/play/a06d", "category": "Sports"}, {"name": "ESPN 6 HD", "url": "http://daleplaytv.vip:80//live/123MMM/654321/361022.ts", "category": "Sports"}, {"name": "ESPN 7 HD", "url": "http://daleplaytv.vip:80//live/123MMM/654321/361023.ts", "category": "Sports"}, {"name": "ESPN Premium", "url": "http://45.181.122.46:8090/play/a015", "category": "Sports"}, {"name": "ESPN 3 MX", "url": "http://daleplaytv.vip:80//live/123MMM/654321/361011.ts", "category": "Sports"}, {"name": "Sky Sport", "url": "http://45.5.118.152:8000/play/a08f/index.m3u8", "category": "Sports"}, {"name": "FOX Sports 3", "url": "http://45.167.2.138:8000/play/a0qn/index.m3u8", "category": "Sports"}, {"name": "Claro Sports 1", "url": "http://45.167.1.136:8000/play/a00d", "category": "Sports"}, {"name": "Claro Sports 2", "url": "http://45.5.118.152:8000/play/a0ah/index.m3u8", "category": "Sports"}, {"name": "Movistar Deportes", "url": "http://38.226.210.46:8000/play/a06d/index.m3u8", "category": "Sports"}, {"name": "Via X Sport", "url": "http://38.226.49.253:8000/play/a042/index.m3u8", "category": "Sports"}, {"name": "Golf Channel", "url": "http://45.167.1.136:8000/play/a05s", "category": "Sports"}, {"name": "Tennis Channel", "url": "http://elpapanatas.space:8080/12meses21890310/12meses21890310/1553", "category": "Sports"}, {"name": "Combate", "url": "http://daleplaytv.vip:80//live/123MMM/654321/306483.ts", "category": "General"}, {"name": "Red Bull Tv", "url": "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8", "category": "Sports"}, {"name": "ESPN 2 Latin", "url": "http://190.11.225.124:5000/live/espn_2_hd/playlist.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS 1 Turkey", "url": "https://andro.226503.xyz/checklist/androstreamlivebiraz1.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS 2 Turkey", "url": "https://andro.okan11gote12sokan.cfd/checklist/androstreamlivebs2.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS 3 Turkey", "url": "https://andro.okan11gote12sokan.cfd/checklist/androstreamlivebs3.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS 4 Turkey", "url": "https://andro.okan11gote12sokan.cfd/checklist/androstreamlivebs4.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS France", "url": "http://99.27.51.147:8080/BeinSport/mpegts", "category": "Sports"}, {"name": "BEIN SPORTS 3 France", "url": "http://99.27.51.147:8080/BeinSport3/mpegts", "category": "Sports"}, {"name": "BEIN SPORTS 3 France", "url": "http://145.239.5.177/559/mpegts", "category": "Sports"}, {"name": "RS News", "url": "https://video07.logicahost.com.br/rsnews01/rsnews01/playlist.m3u8", "category": "News"}, {"name": "RS Sports 1", "url": "https://video07.logicahost.com.br/rssports01/rssports01/playlist.m3u8", "category": "Sports"}, {"name": "RS Sports 2", "url": "https://video07.logicahost.com.br/rssports02/rssports02/playlist.m3u8", "category": "Sports"}, {"name": "RS Sports 3", "url": "https://video07.logicahost.com.br/rssports03/rssports03/playlist.m3u8", "category": "Sports"}, {"name": "RS Sports 4", "url": "https://video07.logicahost.com.br/rssports04/rssports04/playlist.m3u8", "category": "Sports"}, {"name": "RS Sports 5", "url": "https://video03.logicahost.com.br/rssports5/rssports5/playlist.m3u8", "category": "Sports"}, {"name": "RS TV", "url": "https://video07.logicahost.com.br/rstv1/rstv1/playlist.m3u8", "category": "General"}, {"name": "RS News Web", "url": "https://video01.logicahost.com.br/rsnewswebtv/rsnewswebtv/playlist.m3u8", "category": "News"}, {"name": "RS PREMIERE", "url": "https://video03.logicahost.com.br/rspremiere/rspremiere/playlist.m3u8", "category": "General"}, {"name": "RS PREMIERE 2", "url": "https://video03.logicahost.com.br/rspremiere2/rspremiere2/playlist.m3u8", "category": "General"}, {"name": "RS PREMIERE 3", "url": "https://video03.logicahost.com.br/rspremiere3/rspremiere3/playlist.m3u8", "category": "General"}, {"name": "RS PREMIERE 4", "url": "https://video03.logicahost.com.br/rspremiere4/rspremiere4/playlist.m3u8", "category": "General"}, {"name": "Red Bull TV Brasil", "url": "https://d03ae6b5c6724c24867e97a3dc04934a.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-1026-WORBBRPTFAST-WHALETVPLUS/1026/hls/master/playlist.m3u8", "category": "Sports"}, {"name": "Red Bull TV Australia", "url": "https://db34cc6127ac459db55cab5f97cd66b9.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-680-WORBAUENFAST-WHALETVPLUS/680/whaletvplus/hls/master/playlist.m3u8", "category": "Sports"}, {"name": "Red Bull TV Espanha", "url": "https://886bd3fbc782459f8de7555d32d7e9ce.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-957-WORBLATAMESFAST-WHALETVPLUS/957/whaletvplus/hls/master/playlist.m3u8", "category": "Sports"}, {"name": "Canal + Live 1", "url": "http://assarao4k.com:80/play/live.php", "category": "General"}, {"name": "ESPN 4", "url": "http://45.5.119.43:4000/play/a028/index.m3u8", "category": "Sports"}, {"name": "la liga", "url": "http://45.5.119.43:4000/play/a05r/index.m3u8", "category": "Sports"}, {"name": "tudn", "url": "http://45.5.119.43:4000/play/a05q/index.m3u8", "category": "General"}, {"name": "ESPN 2", "url": "http://45.5.119.43:4000/play/a053/index.m3u8", "category": "Sports"}, {"name": "SKY SPORTS GT", "url": "http://45.171.64.30:2000/play/a08m/index.m3u8", "category": "Sports"}, {"name": "ESPN CO", "url": "http://181.205.130.194:4000/play/a08n", "category": "Sports"}, {"name": "ESPN 6 HD", "url": "http://181.205.130.194:4000/play/a0eh", "category": "Sports"}, {"name": "TUDN", "url": "http://45.171.64.30:2000/play/a08j/index.m3u8", "category": "General"}, {"name": "TyC Sports", "url": "http://38.44.109.41:8003/play/a02l/index.m3u8", "category": "Sports"}, {"name": "BEIN SPORTS Ñ.HD2", "url": "http://190.83.9.222:8000/play/ca129", "category": "Sports"}, {"name": "TIGO Sports", "url": "http://45.5.119.43:4000/play/a05t/index.m3u8", "category": "Sports"}, {"name": "ESPN PREMIUM HD", "url": "http://181.205.130.194:4000/play/a0fk", "category": "Sports"}, {"name": "WIN SPORTS+ HD", "url": "http://181.205.130.194:4000/play/a0fu", "category": "Sports"}, {"name": "Fox SPORTS 3", "url": "http://45.5.119.43:4000/play/a024/index.m3u8", "category": "Sports"}, {"name": "5", "url": "http://45.5.119.43:4000/play/a05o/index.m3u8", "category": "General"}, {"name": "Win2", "url": "http://190.60.37.118:4000/play/a0bw", "category": "General"}, {"name": "Gol TV", "url": "http://38.44.109.41:8003/play/a02h/index.m3u8", "category": "General"}, {"name": "Tooffee", "url": "https://fifalive.click/play", "category": "General"}, {"name": "T Sports HD 2", "url": "http://198.195.239.50:8095/tsports/index.m3u8", "category": "Sports"}, {"name": "AL Sunnah TV", "url": "http://m.live.net.sa:1935/live/sunnah/playlist.m3u8", "category": "Religious"}, {"name": "God TV", "url": "https://hlsb-us.god.tv/GODTV/USA-480.m3u8", "category": "Religious"}, {"name": "Arihant TV", "url": "https://aasthaott.akamaized.net/110923/smil:arihant.smil/chunklist_b1928000.m3u8", "category": "General"}, {"name": "Amar Bangla", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI/amarbanglatv.stream/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Dhoom Music", "url": "http://103.175.73.12:8080/live/378/378_0.m3u8", "category": "Music"}, {"name": "News18 Bangla News", "url": "https://amg01448-samsungin-news18bangla-samsungin-ad-qy.amagi.tv/playlist/amg01448-samsungin-news18bangla-samsungin/playlist.m3u8", "category": "Bangla / BD"}, {"name": "TV9 Bangla", "url": "https://amg01448-samsungin-tv9bangla-samsungin-9lgnh.amagi.tv/playlist/amg01448-samsungin-tv9bangla-samsungin/playlist.m3u8", "category": "Bangla / BD"}, {"name": "Big Magic", "url": "http://103.175.73.12:8080/live/13/13_0.m3u8", "category": "General"}, {"name": "Sheemaroo Bollywood", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00864-shemarooenterta-shemabollywood-ono/playlist.m3u8", "category": "Movies"}, {"name": "Goldmines Bollywood", "url": "http://103.175.73.12:8080/live/52/52_0.m3u8", "category": "Movies"}, {"name": "Manoranjan Prime", "url": "http://103.175.73.12:8080/live/345/345_0.m3u8", "category": "General"}, {"name": "Manoranjan Grend", "url": "http://103.175.73.12:8080/live/19/19_0.m3u8", "category": "General"}, {"name": "DD Sports 2.0", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8", "category": "Sports"}, {"name": "Star Sports 1 HD", "url": "http://103.253.18.58:8000/play/a00m", "category": "Sports"}, {"name": "Star Sports 1 Hindi", "url": "http://103.253.18.58:8000/play/a03o", "category": "Sports"}, {"name": "Star Sports 2 Hindi HD", "url": "http://103.157.248.140:8000/play/a01m/index.m3u8", "category": "Sports"}, {"name": "Discovery Bangla", "url": "http://202.70.146.135:8000/play/a05z/index.m3u8", "category": "Bangla / BD"}, {"name": "Food Food", "url": "http://103.175.73.12:8080/live/143/143_0.m3u8", "category": "General"}, {"name": "CGTN Docment", "url": "https://english-livebkali.cgtn.com/live/doccgtn_1.m3u8", "category": "General"}, {"name": "Discover Pakistan TV", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/discoverpakistan.stream/playlist.m3u8", "category": "General"}, {"name": "OUTDOOR CHANNEL", "url": "https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg00718-outdoorchannela-outdoortvnz-samsungnz/playlist.m3u8", "category": "General"}, {"name": "REAL WILD", "url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg00426-littledotstudio-realwild-tcl/playlist.m3u8", "category": "General"}, {"name": "INWILD", "url": "https://amg00861-terninternation-inwild-samsunguk-w5wic.amagi.tv/playlist/amg00861-terninternation-inwild-samsunguk/playlist.m3u8", "category": "General"}, {"name": "National Geographic HD", "url": "http://103.157.248.140:8000/play/a012/index.m3u8", "category": "Documentary"}, {"name": "National Geographic Wild HD", "url": "http://103.157.248.140:8000/play/a010/index.m3u8", "category": "Documentary"}, {"name": "Zoo Moo", "url": "https://amg01553-blueantmediaasi-zoomoonz-samsungnz-rdufn.amagi.tv/playlist/amg01553-blueantmediaasi-zoomoonz-samsungnz/playlist.m3u8", "category": "General"}, {"name": "Action Hollywood Movies", "url": "https://amg01076-lightningintern-actionhollywood-samsungnz-82rry.amagi.tv/playlist/amg01076-lightningintern-actionhollywood-samsungnz/playlist.m3u8", "category": "Movies"}, {"name": "CNN", "url": "https://amg01448-samsungin-cnnnow-samsungin-4npqg.amagi.tv/playlist/amg01448-samsungin-cnnnow-samsungin/playlist.m3u8", "category": "News"}, {"name": "France 24", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/fr24.stream/playlist.m3u8", "category": "General"}, {"name": "RT Now", "url": "https://rt-glb.rttv.com/live/rtnews/playlist.m3u8", "category": "General"}, {"name": "Sky News", "url": "https://d39chvnxm26pgp.cloudfront.net/v1/master/72588bff830dec7b26d7cbbf5f3c24928aec5c03/cc-sthen6ms4vxgv-stage/WNSFO/ABR.m3u8", "category": "News"}, {"name": "NHK World", "url": "http://103.175.73.12:8080/live/417/417_0.m3u8", "category": "General"}, {"name": "AL SUNNAH AL NABAWIYAH TV", "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8", "category": "Religious"}, {"name": "Makka live", "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8", "category": "Religious"}, {"name": "Saudia Arabia", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-saudi-tv/2ad66056b51fd8c1b624854623112e43/index.m3u8", "category": "General"}, {"name": "DD SPORTS", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index_3.m3u8", "category": "Sports"}, {"name": "MuxIP-SportsFirst TV", "url": "https://d2396zb8liu8hs.cloudfront.net/v1/master/9d062541f2ff39b5c0f48b743c6411d25f62fc25/DistroTV-MuxIP-SportsFirstTV/409.m3u8", "category": "Sports"}, {"name": "Bein Sports 1", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg02873-kravemedia-mtrspt1-distrotv/playlist.m3u8", "category": "Sports"}, {"name": "Pitaara", "url": "https://vg-pitaaratvlive.akamaized.net/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-583798/playlist.m3u8", "category": "General"}, {"name": "Roja Movies", "url": "https://stream.rojatv.cloud/rojatv/rojatv/index.m3u8", "category": "Movies"}, {"name": "Romedy Now", "url": "http://103.157.248.140:8000/play/a015/index.m3u8", "category": "General"}, {"name": "Shubh Cinema TV", "url": "https://d393sxaxig6bax.cloudfront.net/out/v1/589cf2cf44bf42bb941e817a2240d62e/index.m3u8", "category": "Movies"}, {"name": "South Station", "url": "https://cc-yw7ztecy8do3q.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-yw7ztecy8do3q/SS_IN.m3u8", "category": "General"}, {"name": "Star Gold 2", "url": "http://103.253.18.58:8000/play/a00r", "category": "Movies"}, {"name": "Star Gold Romance", "url": "http://103.253.18.58:8000/play/a017", "category": "Movies"}, {"name": "Star Gold Thrills", "url": "http://103.253.18.58:8000/play/a00o", "category": "Movies"}, {"name": "Arabica TV", "url": "http://istream.binarywaves.com:8081/hls/arabica/playlist.m3u8", "category": "General"}, {"name": "Zoo Moo", "url": "https://zoomoo-samsungau.amagi.tv/playlist.m3u8", "category": "General"}, {"name": "Sunnah Tv", "url": "http://m.live.net.sa:1935/live/sunnah/chunklist.m3u8", "category": "Religious"}, {"name": "QURAN", "url": "http://m.live.net.sa:1935/live/quran/playlist.m3u8", "category": "Religious"}, {"name": "AL QAMAR", "url": "https://streamer3.premio.link/alqamar/playlist.m3u8", "category": "General"}, {"name": "ALMASIRA MUBASHER", "url": "https://live2.cdnbridge.tv/AlmasirahMubasher/Mubasher_All/playlist.m3u8", "category": "General"}, {"name": "AL EKHBARIA", "url": "https://cdn-globecast.akamaized.net/live/eds/al_ekhbariya/hls_roku/index.m3u8", "category": "General"}, {"name": "AL EKHBARIA", "url": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-ekhbaria/297b3ef1cd0633ad9cfba7473a686a06/index.m3u8", "category": "General"}, {"name": "AL SUNNAH TV", "url": "https://sbc-prod-dub-enc.edgenextcdn.net/out/v1/b09bbb8d9b684763be4211b088168de7/index.m3u8", "category": "Religious"}, {"name": "TLC HD", "url": "http://zbgbierf.megatv.fun/iptv/XQKYTP7AMVYFXD/1105/index.m3u8", "category": "General"}, {"name": "Sochi 24 HD", "url": "http://serv30.vintera.tv:8081/sochi/sochi24_tv/playlist.m3u8", "category": "General"}, {"name": "ACCU WEATHER", "url": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg00684-accuweather-accuweather-plex/playlist.m3u8", "category": "General"}, {"name": "Amrita TV", "url": "https://ddash74r36xqp.cloudfront.net/master.m3u8", "category": "General"}, {"name": "Apna Punjab TV", "url": "https://plus.gigabitcdn.net/live-stream/apna-punjab-H3sE/playlist.m3u8", "category": "General"}, {"name": "Dangal 2", "url": "https://live-dangal2.akamaized.net/liveabr/playlist.m3u8", "category": "Movies"}, {"name": "Desi Channel", "url": "https://livestream.unlimitedcdn.com/agm-dc/desi-channel/index.m3u8", "category": "General"}, {"name": "EET TV", "url": "https://live.streamjo.com/eetlive/eettv.m3u8", "category": "General"}, {"name": "Epic TV Digital", "url": "https://cc-czbq30x55knit.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-czbq30x55knit/DIYC/PMSL/IN10/Epic_TV_IN_B/Epic_TV_IN_B.m3u8", "category": "General"}, {"name": "ETV Josh", "url": "https://cc-uyh1ow5zouoio.akamaized.net/WWBI/Amagi/ETV_Josh_IN/playlist.m3u8", "category": "General"}, {"name": "Kalaignar Murasu", "url": "https://yuppmedtaorire.akamaized.net/v1/master/a0d007312bfd99c47f76b77ae26b1ccdaae76cb1/murasu_nim_https/050522/murasu/playlist.m3u8", "category": "General"}, {"name": "Mazhavil Manorama", "url": "https://yuppmedtaorire.akamaized.net/v1/master/a0d007312bfd99c47f76b77ae26b1ccdaae76cb1/mazhavilmanorama_nim_https/050522/mazhavilmanorama/playlist.m3u8", "category": "General"}, {"name": "Mazhavil Manorama HD", "url": "https://cdn-7.pishow.tv/live/1129/master.m3u8", "category": "General"}, {"name": "Oli TV", "url": "https://live.olidigital.in/olitv/olitv/index.m3u8", "category": "General"}, {"name": "PTC Punjabi", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/3e22a9c278db4e3eb779afd42e41b0a6/index.m3u8", "category": "General"}, {"name": "PTC Punjabi Gold", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/6e14bac6d0384e129521a4d005188bfb/index.m3u8", "category": "Movies"}, {"name": "Sada TV", "url": "http://cdn12.henico.net:8080/live/sadatv/index.m3u8", "category": "General"}, {"name": "Subin TV", "url": "https://stream.galaxyott.live/live/subintv/index.m3u8", "category": "General"}, {"name": "Swantham", "url": "http://cloud.logichost.in:1935/SWANTHAM/live/index.m3u8", "category": "General"}, {"name": "NDTV NEWS", "url": "https://ndtv24x7elemarchana.akamaized.net/hls/live/2003678-b/ndtv24x7/master.m3u8", "category": "News"}, {"name": "FOX News", "url": "https://fox-foxnewsnow-samsungus.amagi.tv/playlist720p.m3u8", "category": "News"}, {"name": "RTNEWS GLOBAL", "url": "https://rt-rtd.rttv.com/dvr/rtdoc/playlist.m3u8", "category": "News"}, {"name": "India Today", "url": "https://indiatodaylive.akamaized.net/hls/live/2014320/indiatoday/indiatodaylive/playlist.m3u8", "category": "General"}, {"name": "NDTV Hindi", "url": "https://ndtvindiaelemarchana.akamaized.net/hls/live/2003679/ndtvindia/master.m3u8", "category": "News"}, {"name": "News Max 2", "url": "https://nmxlive.akamaized.net/hls/live/529965/Live_1/index.m3u8", "category": "News"}, {"name": "22Scope News", "url": "https://thelegitpro.in/HDlive/22scope/index.fmp4.m3u8", "category": "News"}, {"name": "ABP Ananda", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/ananda-livetv/master.m3u8", "category": "Bangla / BD"}, {"name": "ABP Asmita", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/asmita-livetv/master.m3u8", "category": "News"}, {"name": "ABP Ganga", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/ganga-livetv/master.m3u8", "category": "News"}, {"name": "ABP News", "url": "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/abpnews-livetv/master.m3u8", "category": "News"}, {"name": "AKD Calcutta News", "url": "https://live.legitpro.co.in/cnnnews/index.m3u8", "category": "News"}, {"name": "AmarUjala", "url": "https://amarujala.ottlive.co.in/amarujala/index.m3u8", "category": "General"}, {"name": "Bharat24", "url": "https://cdn.ottlive.co.in/bharat24/index.fmp4.m3u8", "category": "General"}, {"name": "Cnews Bharat", "url": "https://legitpro.co.in/cnews/cnews/index.fmp4.m3u8", "category": "News"}, {"name": "CTVN AKD Plus", "url": "https://live.legitpro.co.in/ctvnakdplus/index.m3u8", "category": "General"}, {"name": "DD News HD", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/0811cd8c37ca4c409d5385a6cd2fa18b/index.m3u8", "category": "News"}, {"name": "ETV News", "url": "https://cc-3448kp65yhc5w.akamaized.net/WWBI/Amagi/ETV_News_IN/playlist.m3u8", "category": "News"}, {"name": "Global Punjab", "url": "https://server.livelegitpro.in/globalpunjab/globalpunjab/index.m3u8", "category": "General"}, {"name": "GTC News", "url": "https://vglivessai.akamaized.net/sg/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/921cca59-daee-4f89-8c38-7ffe8de44f4c/index.m3u8", "category": "News"}, {"name": "India Daily Live", "url": "https://indiadaily.ottlive.co.in/indiadailylive/index.m3u8", "category": "General"}, {"name": "India TV", "url": "https://pl-indiatvnews.akamaized.net/out/v1/db79179b608641ceaa5a4d0dd0dca8da/index.m3u8", "category": "General"}, {"name": "India TV Speed News", "url": "https://cc-lyf4c0hwzg5dd.akamaized.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-lyf4c0hwzg5dd/v1/vglive-sk-479089/main.m3u8", "category": "News"}, {"name": "Janam TV", "url": "https://yuppmedtaorire.akamaized.net/v1/master/a0d007312bfd99c47f76b77ae26b1ccdaae76cb1/janamtv_nim_https/140622/janamtv/playlist.m3u8", "category": "General"}, {"name": "Kalinga TV", "url": "https://server.thelegitpro.in/kalingatv/kalingatv/index.fmp4.m3u8", "category": "General"}, {"name": "Kannur Vision", "url": "https://stream.logichost.in/kannurvision/live/playlist.m3u8", "category": "General"}, {"name": "Kashish News", "url": "https://server.thelegitpro.in/kashishnews/kashishnews/index.m3u8", "category": "News"}, {"name": "Living India News", "url": "https://stream.ottlive.co.in/livingindia/index.m3u8", "category": "News"}, {"name": "Malabar News", "url": "http://cloud.logichost.in:1935/live/malabarnews/index.m3u8", "category": "News"}, {"name": "Manorama News", "url": "https://mmtvnews1.akamaized.net/v1/master/673630b269b766886555eebfddd4f27f3de3ab50/mmtvNewsCampaign1/index.m3u8", "category": "News"}, {"name": "Mirror Now", "url": "https://dai.google.com/linear/hls/event/ClPOullTQky5vGPf7fMZ8g/master.m3u8", "category": "General"}, {"name": "NDTV Madhya Pradesh Chhattisgarh", "url": "https://ndtvregional.akamaized.net/hls/live/2102726-b/ndtvmpcg/master_1.m3u8", "category": "News"}, {"name": "NDTV Marathi", "url": "https://web-ndtv-marathi.akamaized.net/hls/live/2110470/ndtvmarathi/master_1.m3u8", "category": "News"}, {"name": "NDTV Rajasthan", "url": "https://ndtvregional.akamaized.net/hls/live/2102726-b/ndtvraj/master_1.m3u8", "category": "News"}, {"name": "News18 Bihar Jharkhand", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Bihar_Jharkhand_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Gujarati", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Gujarati_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 India", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_India_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 JKLH", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_JKLH_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Kannada", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Kannada_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Kerala", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Kerala_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Lokmat", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Lokmat_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Madhya Pradesh/Chhattisgarh", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_MP_Chhattisgarh_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Odia", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Odia_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Punjab/Haryana/Himachal", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Punjab_Haryana_HP_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Rajasthan", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Rajasthan_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Tamil Nadu", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Tamil_Nadu_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Urdu", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_Urdu_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "News18 Uttar Pradesh Uttarakhand", "url": "https://n18syndication.akamaized.net/bpk-tv/News18_UP_Uttarakhand_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "Northeast Live", "url": "https://server.thelegitpro.in/northeastlive/northeastlive/index.fmp4.m3u8", "category": "General"}, {"name": "NTV Telugu", "url": "https://mumbai-edge.smartplaytv.in/NTVTelugu/index.m3u8", "category": "Bangla / BD"}, {"name": "Prime9 News", "url": "https://mumbai-edge.smartplaytv.in/Prime9News/index.m3u8", "category": "News"}, {"name": "Prudent Media", "url": "https://prudentmcdn.rixcast.com/prudentm.m3u8", "category": "General"}, {"name": "Republic Bangla", "url": "https://vg-republictvlive.akamaized.net/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-456368/main.m3u8", "category": "Bangla / BD"}, {"name": "Republic Bharat", "url": "https://vg-republictvlive.akamaized.net/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-275673/main.m3u8", "category": "News"}, {"name": "Republic Kannada", "url": "https://vg-republictvlive.akamaized.net/ptnr-republicweb/title-Republic_TV_Kannada/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/1acd1ce1-c6a7-4ae4-afa1-133ffb111ebb/main.m3u8", "category": "News"}, {"name": "Rozana Spokesman", "url": "https://live1.ottlive.co.in/spokesman/spokesman/index.m3u8", "category": "General"}, {"name": "RT India", "url": "https://rt-india.rttv.com/dvr/rtindia/playlist.m3u8", "category": "General"}, {"name": "Salaam TV", "url": "https://d2o3r1shda7xvv.cloudfront.net/index_5.m3u8", "category": "General"}, {"name": "Samay Kolkata", "url": "https://server.livelegitpro.in/samaykolkata/samaykolkata/index.m3u8", "category": "General"}, {"name": "Star Bharat", "url": "http://103.253.18.58:8000/play/a00u", "category": "General"}, {"name": "Sudarshan News", "url": "https://ott.livelegitpro.in/sudarshannews/sudarshannews/tracks-v1/index.fmp4.m3u8", "category": "News"}, {"name": "Swatantra TV", "url": "https://mumbai-edge.smartplaytv.in/SwatantraTV/index.m3u8", "category": "General"}, {"name": "TNP News", "url": "https://server.thelegitpro.in/tnpnews/tnpnews/index.m3u8", "category": "News"}, {"name": "V6 News", "url": "https://yuppmedtaorire.akamaized.net/v1/master/a0d007312bfd99c47f76b77ae26b1ccdaae76cb1/v6news_nim_https/140622/v6news/playlist.m3u8", "category": "News"}, {"name": "Zee 24 Kalak", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zee24kalak/v1/manifest/611d79b11b77e2f571934fd80ca1413453772ac7/497f7199-758d-495d-9d2f-a5489231c428/14b7c8ec-16da-47f2-8d7e-5bbaec67b3e2/3.m3u8", "category": "News"}, {"name": "Zee 24 Taas", "url": "https://dgrvlduwztkd4.cloudfront.net/index_5.m3u8", "category": "News"}, {"name": "Zee Bharat", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeehindustan/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/96bbab12-582e-4540-af70-510ab6824581/main.m3u8", "category": "General"}, {"name": "Zee Bihar Jharkhand", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeebiharjharkhand/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/28077955-07d7-4ae2-8b11-9f318cd69420/main.m3u8", "category": "General"}, {"name": "Zee Delhi NCR Haryana", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeedelhincr/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/cc483a15-1b39-4642-872d-5d08d362ed01/main.m3u8", "category": "General"}, {"name": "Zee Kannada News", "url": "https://d3vzwoqcbpfm8p.cloudfront.net/index_4.m3u8", "category": "News"}, {"name": "Zee Madhya Pradesh Chhattisgarh", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeemadhyachhattisgarh/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/2ab17056-6187-4f0e-a34d-f436ac479d6c/main.m3u8", "category": "General"}, {"name": "Zee Malayalam News", "url": "https://d1ty2af03alkwd.cloudfront.net/index_4.m3u8", "category": "News"}, {"name": "Zee News", "url": "https://dknttpxmr0dwf.cloudfront.net/index_57.m3u8", "category": "News"}, {"name": "Zee Punjab Haryana Himachal", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeepunjabharyanahima/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/65eed269-2f3a-4dd0-ac89-d18959af28e3/main.m3u8", "category": "General"}, {"name": "Zee Rajasthan", "url": "https://vg-zeefta.akamaized.net/ptnr-yupptv/title-zeerajashthannews/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/8e864b9a-1681-41a0-99a6-387490bc5b24/main.m3u8", "category": "General"}, {"name": "Zee Telugu News", "url": "https://d116gfrn8orazi.cloudfront.net/index.m3u8", "category": "News"}, {"name": "Zee Uttar Pradesh/Uttarakhand", "url": "https://duw35ict5q7th.cloudfront.net/index_3.m3u8", "category": "General"}, {"name": "ETV Music", "url": "https://cc-szivnms4rlah6.akamaized.net/WWBI/Amagi/ETV_Music_IN/playlist.m3u8", "category": "Music"}, {"name": "Isai Aruvi", "url": "http://ptuf.ridsys.in/riptv/live/KALAIGNAR_ISAI_ARUVI/index.m3u8", "category": "General"}, {"name": "PTC Music", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/f913cf893c594f73b114216e74a2efbc/index.m3u8", "category": "Music"}, {"name": "Punjabi Hits", "url": "https://stream.ottlive.co.in/punjabihits/index.m3u8", "category": "General"}, {"name": "Qello Concerts by Stingray", "url": "https://lotus.stingray.com/manifest/qello-qello001-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Sana Plus", "url": "https://mumbai-edge.smartplaytv.in/SanaPlusHD/index.m3u8", "category": "General"}, {"name": "Stingray Classic Rock", "url": "https://lotus.stingray.com/manifest/ose-101ads-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Stingray DJAZZ", "url": "https://lotus.stingray.com/manifest/djazz-djaads-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Stingray Easy Listening", "url": "https://lotus.stingray.com/manifest/ose-137ads-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Stingray Naturescape", "url": "https://lotus.stingray.com/manifest/naturescape-a003-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Stingray The Spa", "url": "https://lotus.stingray.com/manifest/ose-122ads-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Stingray Today's KPOP", "url": "https://lotus.stingray.com/manifest/ose-317ads-montreal/samsungtvplus/master.m3u8", "category": "General"}, {"name": "Tunes 6", "url": "https://stream.d6-pro.com/tunes6music/live/video.m3u8", "category": "General"}, {"name": "Zoom", "url": "https://dai.google.com/linear/hls/event/JCAm25qkRXiKcK1AJMlvKQ/master.m3u8", "category": "General"}, {"name": "Aastha", "url": "https://aasthaott.akamaized.net/110923/smil:aasthatv.smil/index.m3u8", "category": "Religious"}, {"name": "Aastha Bhajan", "url": "https://aasthaott.akamaized.net/110923/smil:bhajan.smil/playlist.m3u8", "category": "Religious"}, {"name": "Aastha Gujarati", "url": "https://aasthaott.akamaized.net/110923/smil:aasthagujrati.smil/playlist.m3u8", "category": "Religious"}, {"name": "Aastha Kannada", "url": "https://aasthaott.akamaized.net/110923/smil:aasthakannada.smil/playlist.m3u8", "category": "Religious"}, {"name": "Aastha Prime 1", "url": "https://aasthaott.akamaized.net/110923/smil:aasthaprime1.smil/master.m3u8", "category": "Religious"}, {"name": "Aastha Tamil", "url": "https://aasthaott.akamaized.net/110923/smil:aasthatamil.smil/playlist.m3u8", "category": "Religious"}, {"name": "Aastha Telugu", "url": "https://aasthaott.akamaized.net/110923/smil:aasthatelugu.smil/playlist.m3u8", "category": "Religious"}, {"name": "Adhyatm TV", "url": "https://mumbai-edge.smartplaytv.in/AdhyatmTV/index.m3u8", "category": "General"}, {"name": "Anand TV", "url": "https://live.legitpro.co.in/anandtv/index.m3u8", "category": "General"}, {"name": "Angel TV", "url": "https://janya-digimix.akamaized.net/vglive-sk-394914/india/ngrp:angelindia_all/playlist.m3u8", "category": "General"}, {"name": "Channel Divya", "url": "https://vg-pitaaratvlive.akamaized.net/v1/vglive-sk-906482/playlist.m3u8", "category": "General"}, {"name": "Dheeran TV", "url": "https://live.we2live.in/dheerantv/dheerantv/playlist.m3u8", "category": "General"}, {"name": "Divyavani TV", "url": "https://mumbai-edge.smartplaytv.in/Divyavani/index.m3u8", "category": "General"}, {"name": "Gospel TV India", "url": "https://server.livelegitpro.in:9899/gospeltv/index.m3u8", "category": "Religious"}, {"name": "PMC Telugu", "url": "https://mumbai-edge.smartplaytv.in/PMC/index.m3u8", "category": "General"}, {"name": "Sanskar Web TV", "url": "https://deatfcv3xdvi3.cloudfront.net/out/v1/7a43dd2f64e34ec28da1b4bd6923251a/index.m3u8", "category": "Religious"}, {"name": "Satsang TV", "url": "https://d2vfwvjxwtwq1t.cloudfront.net/out/v1/6b24239d5517495b986e7705490c6e65/index.m3u8", "category": "General"}, {"name": "Satsang Web TV", "url": "https://d1ji7e9jbzm5g8.cloudfront.net/out/v1/769f22f64d80442889306b9c4abea63c/index.m3u8", "category": "General"}, {"name": "Shalom", "url": "https://d2c4zqo2rb5uf1.cloudfront.net/master.m3u8", "category": "General"}, {"name": "Total Bhakti", "url": "https://d34z4embz0hjf6.cloudfront.net/out/v1/d55b3323a9f142638f897378f0b526fe/index.m3u8", "category": "General"}, {"name": "Vedic", "url": "https://aasthaott.akamaized.net/110923/smil:vedic.smil/playlist.m3u8", "category": "General"}, {"name": "Village TV", "url": "https://villagetv.applelive.in/villagetv/villagetv/index.m3u8", "category": "General"}, {"name": "Shubh TV", "url": "https://d2g1vdc6ozl2o8.cloudfront.net/out/v1/0a0dc7d7911b4fddbb4dfc963fdd4b9e/index.m3u8", "category": "General"}, {"name": "Taaza TV", "url": "https://live.we2live.in/taazatv/live/playlist.m3u8", "category": "General"}, {"name": "ETV Life", "url": "https://d2cj1h11htct8o.cloudfront.net/v1/master/9d43eacaed199f8d5883927e7aef514a8a08e108/ETV_LIFE_H264_cloud_in/index.m3u8", "category": "General"}, {"name": "INFAST", "url": "https://amg00861-terninternation-lifestyle-samsungau-kdlyy.amagi.tv/playlist/amg00861-terninternation-lifestyle-samsungau/playlist.m3u8", "category": "General"}, {"name": "Dangal TV", "url": "https://live-dangal.akamaized.net/liveabr/playlist.m3u8", "category": "Movies"}, {"name": "DD Arun Prabha", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/308556d9fd1246adb479ef012a39bbfe/index.m3u8", "category": "General"}, {"name": "DD Chandana", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/0c980455d2fb4b69bcc6235745ee6039/index.m3u8", "category": "General"}, {"name": "DD Goa", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/e5b9db1cc184406bb97159da2f120f91/index.m3u8", "category": "General"}, {"name": "DD Haryana", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/950fc69666474351bde0a32b9600c804/index.m3u8", "category": "General"}, {"name": "DD Himachal Pradesh", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/afd2e335b0ba40eb9bdf1096118c6ede/index.m3u8", "category": "General"}, {"name": "DD India", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/ceda14583477426aa162a65392d8ea07/index.m3u8", "category": "General"}, {"name": "DD Jharkhand", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/e8c3741f8c154d3185831f4e31777fb2/index.m3u8", "category": "General"}, {"name": "DD Manipur", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/8b75afc6576f450e8f554b6c877681d2/index.m3u8", "category": "General"}, {"name": "DD Meghalaya", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/4f81bc8d13dd49b484da35988abb8729/index.m3u8", "category": "General"}, {"name": "DD Tamil", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/abf46b14847e45499f4a47f3a9afe93d/index.m3u8", "category": "General"}, {"name": "Metro TV", "url": "https://mercury.streambridge.link:8042/telugu/metrotv/index.m3u8", "category": "General"}, {"name": "TV BRICS English", "url": "https://engbrics.mediacdn.ru/cdn/brics/english/playlist.m3u8", "category": "General"}, {"name": "CNBC Awaaz", "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Awaaz_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "CNBC Bajar", "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Bazaar_NW18_MOB/output01/master.m3u8", "category": "News"}, {"name": "CNBC TV18", "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_TV18_NW18_MOB/output01/index.m3u8", "category": "News"}, {"name": "CNBC TV18 Prime HD", "url": "https://n18syndication.akamaized.net/bpk-tv/CNBC_Tv18_Prime_HD_NW18_MOB/output01/index.m3u8", "category": "News"}, {"name": "NDTV Profit", "url": "https://ndtvprofit.akamaized.net/hls/live/2107404/ndtvprofit/chunklist_5.m3u8", "category": "News"}, {"name": "Zee Business", "url": "https://dwby15d04agvq.cloudfront.net/index_5.m3u8", "category": "General"}, {"name": "DD Punjabi", "url": "https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/da821c24a59d4e57960497aeaca8fb33/index.m3u8", "category": "General"}, {"name": "DD Mizoram", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/eea48c6b61074052a2fa8532ff795ff1/index.m3u8", "category": "General"}, {"name": "ETV Comedy", "url": "https://cc-wie8j8y69d2uy.akamaized.net/WWBI/Amagi/ETV_Comedy_IN/playlist.m3u8", "category": "General"}, {"name": "InWonder", "url": "https://amg00861-terninternation-inwonder-samsungau-1k63k.amagi.tv/playlist/amg00861-terninternation-inwonder-samsungau/playlist.m3u8", "category": "General"}, {"name": "Sansad TV 1 HD", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/fff8f20221d5456e8922e689d71dedc3/index.m3u8", "category": "General"}, {"name": "Sansad TV 2", "url": "https://d2lk5u59tns74c.cloudfront.net/out/v1/e4182054dce340da9e0ff38b6b3658a4/index.m3u8", "category": "General"}, {"name": "Sanskar TV", "url": "https://d26idhjf0y1p2g.cloudfront.net/out/v1/cd66dd25b9774cb29943bab54bbf3e2f/index.m3u8", "category": "Religious"}, {"name": "Fox Sports 501", "url": "http://y3fqd48g.megatv.fun/iptv/NRLXRWSBWBPLN4/19146/index.m3u8", "category": "Sports"}, {"name": "Bein Sports Extra", "url": "https://d9ssxzmclhfo4.cloudfront.net/bein_sports.m3u8", "category": "Sports"}, {"name": "Tennis Channel", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischnlintl-lggb/playlist.m3u8", "category": "Sports"}, {"name": "Womens Sports Network", "url": "https://d39accvx65hq9o.cloudfront.net/Womens_Sports_Network.m3u8", "category": "Sports"}, {"name": "SS Football", "url": "http://sewv654wfcsdwfi87fwvgbngh.siauliairsavlt.pw/iptv/KD6YT2WWZRCKHB/9289/index.m3u8", "category": "Sports"}, {"name": "SS PL League", "url": "http://sewv654wfcsdwfi87fwvgbngh.siauliairsavlt.pw/iptv/CS7X8FQ83E4L82/9334/index.m3u8", "category": "General"}, {"name": "Star Cricket", "url": "https://atc.hopto.org/star-sprts-1-hd-sport/playlist.m3u8", "category": "Sports"}, {"name": "SETENTA 1", "url": "http://dmi3y-tv6.ru/hls/CH_SETANTA_SPORTS1HD.m3u8", "category": "General"}, {"name": "SETENTA 2", "url": "http://dmi3y-tv6.ru/hls/CH_SETANTA_SPORTS2HD.m3u8", "category": "General"}, {"name": "MSG Sports", "url": "https://d2a31kzot4f8t3.cloudfront.net/v1/amc_msgsportszone_1/samsungheadend_us/latest/main/hls/playlist.m3u8", "category": "Sports"}, {"name": "1TV Sport", "url": "https://tv.cdn.xsg.ge/gpb-1tv/index.m3u8", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14497", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14489", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14493", "category": "Sports"}, {"name": "Combate Br", "url": "http://79.127.243.211:14449", "category": "General"}, {"name": "Sportv2", "url": "http://79.127.243.211:14473", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14481", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14485", "category": "Sports"}, {"name": "Premiere Br", "url": "http://79.127.243.211:14501", "category": "Sports"}, {"name": "ESPN 2 Br", "url": "http://79.127.243.211:14506", "category": "Sports"}, {"name": "ESPN 3 Be", "url": "http://79.127.243.211:14510", "category": "Sports"}, {"name": "Paramunt+ Br", "url": "http://79.127.243.211:14653", "category": "General"}, {"name": "Paramount+ Br", "url": "http://79.127.243.211:14657", "category": "General"}, {"name": "paramunt+ Br", "url": "http://79.127.243.211:14658", "category": "General"}, {"name": "Paramunt+ Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600169.ts", "category": "General"}, {"name": "Paramount+ Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600170.ts", "category": "General"}, {"name": "Sportynext Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600171.ts", "category": "Sports"}, {"name": "Sportynext Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600173.ts", "category": "Sports"}, {"name": "SportyNet", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600175.ts", "category": "Sports"}, {"name": "Paramount+ Be", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600183.ts", "category": "General"}, {"name": "Paramount+ Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600184.ts", "category": "General"}, {"name": "Paramount+ Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600187.ts", "category": "General"}, {"name": "Paramount+ Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600189.ts", "category": "General"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600191.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600194.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600196.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600197.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600198.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600202.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600204.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600205.ts", "category": "Sports"}, {"name": "Premiere Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600206.ts", "category": "Sports"}, {"name": "Sportv Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600227.ts", "category": "Sports"}, {"name": "Sportv Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600228.ts", "category": "Sports"}, {"name": "Sportv Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600232.ts", "category": "Sports"}, {"name": "Sportv2 Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600233.ts", "category": "Sports"}, {"name": "Sportv 3 Br", "url": "http://balance1.QITV.TOP:8088/rj-live/rj-live/600236.ts", "category": "Sports"}, {"name": "NEXT TV", "url": "https://next.badinan.xyz/nexttv/FHD/playlist.m3u8", "category": "General"}, {"name": "Uzbekistan vs Colombia HD", "url": "https://pullsgp.yyzb456.top/live/stream-506605_lhd.m3u8", "category": "General"}, {"name": "Star Sports 3", "url": "http://103.157.248.140:8000/play/a00i/index.m3u8", "category": "Sports"}, {"name": "Star Sports Select 1 HD", "url": "http://103.157.248.140:8000/play/a00o/index.m3u8", "category": "Sports"}, {"name": "Astro football", "url": "http://103.157.248.140:8000/play/a05x/index.m3u8", "category": "Sports"}, {"name": "Astro football", "url": "http://103.157.248.140:8000/play/a01q/index.m3u8", "category": "Sports"}, {"name": "SONY SPORTS 5 HD", "url": "http://66.102.126.10:8000/play/a010/index.m3u8", "category": "Sports"}, {"name": "Football World Cup 2026", "url": "https://stream.ottplus.live/live/zee_bangla_cinema_abr/live/zee_bangla_cinema_720/chunks.m3u8", "category": "Sports"}, {"name": "W-SPORTS", "url": "https://tglmp02.akamaized.net/out/v1/1063ebb215c14312ba9d4e415ac706d2/manifest.mpd", "category": "Sports"}, {"name": "Tap Sports", "url": "https://qp-pldt-live-grp-11-prod.akamaized.net/out/u/dr_tapsports.mpd", "category": "Sports"}, {"name": "BeIN Sports Xtra", "url": "https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8", "category": "Sports"}, {"name": "Live Sports-4", "url": "https://andro.226503.xyz/checklist/androstreamliveexn2.m3u8", "category": "Sports"}, {"name": "BTV Bangladesh", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1709/output/1709-audio_113392_eng=113200-video=2202800.m3u8", "category": "Bangla / BD"}, {"name": "Quran", "url": "https://vodzong.mjunoon.tv:8087/streamtest/SaudiQuran-142/playlist.m3u8", "category": "Religious"}, {"name": "SUNNAH", "url": "https://tiger-hub.vercel.app@vodzong.mjunoon.tv:8087/streamtest/SaudiSunnah-141/playlist.m3u8", "category": "Religious"}, {"name": "ESPN 4 HD", "url": "http://181.78.49.113:9999/play/a07e/index.m3u8", "category": "Sports"}, {"name": "ESPN 5 HD", "url": "http://181.78.49.113:9999/play/a07f/index.m3u8", "category": "Sports"}, {"name": "DEPORTE - Eliminatorias Concacaf", "url": "https://dto4p9su9kcif.cloudfront.net/out/v1/45b4d7be5ac64a83bdfdca7b683b40b5/index.m3u8", "category": "Sports"}, {"name": "DEPORTE - Eliminatorias Concacaf", "url": "https://d29uu6lcvq8u18.cloudfront.net/out/v1/0fc428527c0b4981900340462bc9e390/index.m3u8", "category": "Sports"}, {"name": "DEPORTE - Eliminatorias Concacaf", "url": "https://d2cozakhtdw466.cloudfront.net/out/v1/0310eeeafd9a491796b23aec39fad1c4/index.m3u8", "category": "Sports"}, {"name": "DEPORTE - Claro Sports", "url": "https://dai.google.com/linear/hls/event/yINISWAPQ0CPhPixe-40wQ/master.m3u8", "category": "Sports"}, {"name": "DEPORTE - Estrella TV", "url": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00567-estrellamedia-estrellatv-distrotv/playlist.m3u8", "category": "Sports"}, {"name": "DEPORTE - SKY SPORTS", "url": "http://177.10.184.193:8000/play/a0eh/index.m3u8", "category": "Sports"}, {"name": "REAL MADRID TV - English", "url": "https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/master.m3u8", "category": "General"}, {"name": "BEIN SPORTS XTRA", "url": "https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol1080.m3u8", "category": "Sports"}, {"name": "CLARO SPORTS", "url": "https://dai.google.com/linear/hls/event/_OKWx76jT7mivD6d-25QAw/master.m3u8", "category": "Sports"}, {"name": "Eurosport 1", "url": "http://151.80.18.177:86/Eurosport_HD/playlist.m3u8", "category": "Sports"}, {"name": "Eurosport 1", "url": "http://151.80.18.177:86/Eurosport_HD/mpegts", "category": "Sports"}, {"name": "Eurosport 2", "url": "http://151.80.18.177:86/Eurosport_2_HD/mpegts", "category": "Sports"}, {"name": "ESPN5 HD", "url": "http://181.205.130.194:4000/play/a0fs", "category": "Sports"}, {"name": "ESPN HD", "url": "http://181.205.130.194:4000/play/a07j", "category": "Sports"}, {"name": "Win1", "url": "http://190.60.37.118:4000/play/a0b2", "category": "General"}, {"name": "Mundial NBC Universo", "url": "http://190.11.225.124:5000/live/universo_hd/playlist.m3u8", "category": "General"}, {"name": "Mundial Azteca UNO", "url": "http://38.44.109.41:8003/play/a033/index.m3u8", "category": "General"}, {"name": "AZTECA uno", "url": "http://45.189.62.33:8002/play/a0cc/index.m3u8", "category": "General"}, {"name": "Azteca 7a", "url": "https://estrellatv-roku.amagi.tv/playlist.m3u8", "category": "General"}, {"name": "Bein Sports Xtra ñ *2", "url": "https://bein-esp-xumo.amagi.tv/playlist.m3u8", "category": "Sports"}, {"name": "Red Bull TV", "url": "http://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master_3360.m3u8", "category": "Sports"}, {"name": "5 SPORT", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2558/index.m3u8", "category": "Sports"}, {"name": "SKY SPORT LALIGA", "url": "http://181.78.109.48:9998/play/a06r/index.m3u8", "category": "Sports"}, {"name": "Unnamed Channel", "url": "http://bl.video.matchtv.ru/media/playlist/free_d46d0cf1712c0542ec7fd4f0808f600a_hd/17_89756005/1080/e6bef86de8a133cd7b27deb040758a00/4796141934.m3u8", "category": "General"}, {"name": "Unnamed Channel", "url": "http://cdntv.online/low/9mlxywika2/48.m3u8", "category": "General"}, {"name": "Dazn 1", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2531/index.m3u8", "category": "Sports"}, {"name": "Dazn 1", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/19158/index.m3u8", "category": "Sports"}, {"name": "Dazn 2", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2532/index.m3u8", "category": "Sports"}, {"name": "Dazn 3", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/7062/index.m3u8", "category": "Sports"}, {"name": "Dazn 4", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2534/index.m3u8", "category": "Sports"}, {"name": "Dazn 5", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2535/index.m3u8", "category": "Sports"}, {"name": "Bein Sport 3", "url": "http://145.239.5.177:80/559/index.m3u8", "category": "Sports"}, {"name": "Unnamed Channel", "url": "http://tv.tuva.ru/machtv/index.m3u8", "category": "General"}, {"name": "OЛ 3HD", "url": "http://185.57.68.33/110/mpegts", "category": "General"}, {"name": "Setanta Sport", "url": "http://217.174.225.146/hls/ch004_720/index.m3u8", "category": "Sports"}, {"name": "Super Sport 1", "url": "http://93.93.113.95:25461/TV-Berati/XtreamCodes/494", "category": "Sports"}, {"name": "Super Sport 2", "url": "http://93.93.113.95:25461/TV-Berati/XtreamCodes/495", "category": "Sports"}, {"name": "NOVA SPORT 1 HD", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2555/index.m3u8", "category": "Sports"}, {"name": "SPORT 1 HD", "url": "http://88.212.15.19/live/test_sport1_25p/playlist.m3u8", "category": "Sports"}, {"name": "SPORT 2 HD", "url": "http://88.212.15.19/live/test_sport_2/playlist.m3u8", "category": "Sports"}, {"name": "ARENA SPORT 1", "url": "http://88.212.15.19/live/test_arenasport/playlist.m3u8", "category": "Sports"}, {"name": "ARENA SPORT 2", "url": "http://88.212.15.19/live/test_arenasport_dva/playlist.m3u8", "category": "Sports"}, {"name": "MAX SPORT 1", "url": "http://77.46.130.252:99/maxsport1", "category": "Sports"}, {"name": "MAX SPORT 2", "url": "http://77.46.130.252:99/maxsport2", "category": "Sports"}, {"name": "MAX SPORT 3", "url": "http://77.46.130.252:99/maxsport3", "category": "Sports"}, {"name": "MAX SPORT 4", "url": "http://77.46.130.252:99/maxsport4", "category": "Sports"}, {"name": "ZIGGO SPORT 2 HD", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2561/index.m3u8", "category": "Sports"}, {"name": "ZIGGO SPORT 3 HD", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2559/index.m3u8", "category": "Sports"}, {"name": "ZIGGO SPORT LIVE", "url": "http://wo0dyefk.dienalt.org/iptv/DV3AC2Q6YSR9XE/2560/index.m3u8", "category": "Sports"}, {"name": "ORF", "url": "http://212.186.45.34:9981/stream/channelid/906723447", "category": "General"}, {"name": "ESPN 2", "url": "http://181.205.130.194:4000/play/a07i", "category": "Sports"}, {"name": "X SPORT", "url": "http://iptv.prosto.tv:7000/ch109/video.m3u8", "category": "Sports"}, {"name": "Turkmenistan Sport", "url": "http://217.174.225.146/legacyhls/ch004_720/index.m3u8", "category": "Sports"}, {"name": "OЛ 2HD", "url": "http://193.25.8.59:8000/fut2", "category": "General"}, {"name": "LIG", "url": "http://200.115.120.1:8000/play/ca124/index.m3u8", "category": "General"}, {"name": "OTT CLUB", "url": "http://czrb8vng.ottclub.xyz/iptv/AHMQNVLWUTM5PW/6554/index.m3u8", "category": "General"}, {"name": "Digi Sport 2", "url": "http://91.201.172.14:35006/", "category": "Sports"}, {"name": "TNT SPORTS PREMIUM", "url": "http://200.115.120.1:8000/play/ca040/index.m3u8", "category": "Sports"}, {"name": "Bein Sport 1", "url": "http://99.27.51.147:8080/BeinSport/index.m3u8", "category": "Sports"}, {"name": "Bein Sport 3", "url": "http://99.27.51.147:8080/BeinSport3/index.m3u8", "category": "Sports"}, {"name": "Unnamed Channel", "url": "http://5.188.221.43:8080/play/match", "category": "General"}, {"name": "Unnamed Channel", "url": "http://95.47.155.244:8001/play/a003", "category": "General"}, {"name": "OЛ 1HD", "url": "http://193.25.8.59:8000/fut", "category": "General"}, {"name": "Kiev Спорт HD", "url": "https://tva.in.ua/live/susp-sport.m3u8", "category": "General"}, {"name": "RTSH Sport", "url": "http://217.73.139.200:5443/play/a01d", "category": "Sports"}, {"name": "TELEFE", "url": "http://200.115.120.1:8000/play/ca016/index.m3u8", "category": "General"}, {"name": "Turkmenistan Sport", "url": "https://alpha.tv.online.tm/legacyhls/ch004_720/index.m3u8", "category": "Sports"}, {"name": "Stream 2", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI/chsukoff.stream/playlist.m3u8", "category": "General"}, {"name": "Stream 3", "url": "https://linear-493.frequency.stream/dist/glewedtv/493/hls/master/playlist.m3u8", "category": "General"}, {"name": "Stream 4", "url": "https://linear-599.frequency.stream/dist/stirr/599/hls/master/playlist.m3u8", "category": "General"}, {"name": "Stream 5", "url": "https://cdn3.wowza.com/5/ZWQ1K2NYTmpFbGsr/BEK-WOWZA-1/smil:BEKPRIMEeast.smil/playlist.m3u8", "category": "General"}, {"name": "Stream 10", "url": "https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-mainstreammediafreesportsintl-rakuten/CDN/master.m3u8", "category": "General"}, {"name": "Stream 11", "url": "https://amg00861-amg00861c10-rakuten-uk-3152.playouts.now.amagi.tv/playlist.m3u8", "category": "General"}, {"name": "Stream 15", "url": "https://s.emisoras.tv:8081/diostevekids/index.m3u8", "category": "General"}, {"name": "Stream 16", "url": "https://cdn.mycloudstream.io/hls/live/broadcast/nro19k2h/index.m3u8", "category": "General"}, {"name": "Stream 18", "url": "https://mediaserver.abnvideos.com/streams/abnurdu.m3u8", "category": "General"}, {"name": "Stream 20", "url": "https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8", "category": "General"}, {"name": "Stream 25", "url": "https://travelxp-travelxp-1-nz.samsung.wurl.tv/playlist.m3u8", "category": "General"}, {"name": "Stream 26", "url": "https://livecdn.live247stream.com/discoverpakistan/web/playlist.m3u8", "category": "General"}, {"name": "Stream 27", "url": "https://cdn-4.pishow.tv/live/229/master.m3u8", "category": "General"}, {"name": "Stream 28", "url": "https://live.corusdigitaldev.com/groupb/live/3062d0e3-ed4c-4f47-8482-95648250f4b8/live.isml/.m3u8", "category": "General"}, {"name": "Stream 29", "url": "https://live.corusdigitaldev.com/groupd/live/49a91e7f-1023-430f-8d66-561055f3d0f7/live.isml/master.m3u8", "category": "General"}, {"name": "Stream 32", "url": "https://dev-live.livetvstream.co.uk/LS-63503-4/chunklist_b1196000.m3u8", "category": "General"}, {"name": "Stream 33", "url": "https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_2300.m3u8", "category": "General"}, {"name": "Stream 36", "url": "https://cdn3.wowza.com/1/ZVBYYXFLLzE0c3NC/Qk1FMURC/hls/qrpsvkxl/720/chunklist.m3u8", "category": "General"}, {"name": "Stream 39", "url": "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8", "category": "General"}, {"name": "Stream 43", "url": "https://live.kwikmotion.com/sharjahtvquranlive/shqurantv.smil/playlist.m3u8", "category": "General"}, {"name": "Stream 44", "url": "http://93.184.10.248/MBCBollywood/index.m3u8", "category": "General"}, {"name": "Stream 45", "url": "https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8", "category": "General"}, {"name": "Stream 48", "url": "https://distro001-gb-hls1-prd.delivery.skycdp.com/easel_cdn/ngrp:weather_loop.stream_all/playlist.m3u8", "category": "General"}, {"name": "Stream 49", "url": "https://stream.spicefmbd.com/stream.m3u8", "category": "General"}, {"name": "Stream 51", "url": "http://103.175.73.12:8080/live/256/256_0.m3u8", "category": "General"}, {"name": "Stream 52", "url": "https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor_480p.m3u8", "category": "General"}, {"name": "Stream 56", "url": "https://cdn-4.pishow.tv/live/1231/1231_1.m3u8", "category": "General"}, {"name": "Stream 58", "url": "https://jmc-live.ercdn.net/alistiqama/alistiqama.m3u8", "category": "General"}, {"name": "Stream 60", "url": "https://cdn-4.pishow.tv/live/969/master.m3u8", "category": "General"}, {"name": "Stream 61", "url": "https://cdn-2.pishow.tv/live/1460/master.m3u8", "category": "General"}, {"name": "Stream 62", "url": "https://ekusheyserver.com/etvlivesn.m3u8", "category": "General"}, {"name": "Stream 63", "url": "https://cdn-3.pishow.tv/live/1253/master.m3u8", "category": "General"}, {"name": "Stream 64", "url": "https://cdn-4.pishow.tv/live/1231/1231_2.m3u8", "category": "General"}, {"name": "Stream 66", "url": "https://b01c02nl.mediatriple.net/videoonlylive/mtkgeuihrlfwlive/broadcast_5c9e2ee690051.smil/playlist.m3u8", "category": "General"}, {"name": "Stream 68", "url": "https://live.sli.ke/live/npnhm84gz9/master.m3u8", "category": "General"}, {"name": "Stream 69", "url": "https://cdntv.tbs.seoul.kr/tbs/tbs_tv_web.smil/playlist.m3u8", "category": "General"}, {"name": "Stream 76", "url": "https://bozztv.com/rongo/rongo-DeshTV/index.m3u8", "category": "General"}, {"name": "Stream 79", "url": "https://ua.online24.pm/play/1103/350B326FB34F4B8/video.m3u8", "category": "General"}, {"name": "Stream 80", "url": "https://dbcanada.sonarbanglatv.com/deshebideshe/dbtv/index.m3u8", "category": "General"}, {"name": "Stream 81", "url": "https://mcncdndigital.com/balleballetv/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Stream 82", "url": "https://livecdn.live247stream.com/joomusic/tv/playlist.m3u8", "category": "General"}, {"name": "Stream 87", "url": "https://livetv.powerapp.com.tr/powerturkTV/powerturkhd.smil/playlist.m3u8", "category": "General"}, {"name": "Stream 88", "url": "http://awaazindia.livebox.co.in/AwaazIndaTVhls/Live.m3u8", "category": "General"}, {"name": "Stream 94", "url": "https://dzkyvlfyge.erbvr.com/PeaceTvUrdu/index.m3u8", "category": "General"}, {"name": "Stream 99", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209611/index.m3u8", "category": "General"}, {"name": "Stream 100", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/mytv-up-off.stream/live-orgin/mytv-up-off.stream/playlist.m3u8", "category": "General"}, {"name": "Stream 101", "url": "https://app.ncare.live/c3VydmVyX8RpbEU9Mi8xNy8yMDE0GIDU6RgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcGVMZEJCTEFWeVN3PTOmdFsaWRtaW51aiPhnPTI2/anandatv.stream/live-orgin/anandatv.stream/playlist.m3u8", "category": "General"}, {"name": "Stream 103", "url": "https://live.thebosstv.com:30443/dwlive/Somoy-TV/playlist.m3u8", "category": "General"}, {"name": "Stream 104", "url": "http://mfe01.cliptv.az/dash/Animal_Planet_HD345wer.ism/playlist.mpd", "category": "General"}, {"name": "Stream 106", "url": "http://66.102.126.10:8000/play/a021/index.m3u8", "category": "General"}, {"name": "Stream 107", "url": "https://bozztv.com/rongo/rongo-somoy/index.m3u8", "category": "General"}, {"name": "Stream 110", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209592/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Stream 111", "url": "https://amazonsat.brasilstream.com.br/hls/amazonsat/index.m3u8", "category": "General"}, {"name": "Stream 112", "url": "https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8", "category": "General"}, {"name": "Stream 116", "url": "https://server.zillarbarta.com/zbcatun/video.m3u8", "category": "General"}, {"name": "Stream 117", "url": "https://boishakhi.sonarbanglatv.com/boishakhi/boishakhitv/index.m3u8", "category": "General"}, {"name": "Stream 119", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209624/index.m3u8", "category": "General"}, {"name": "Stream 120", "url": "https://amg01218-republictvfast-amg01218c1-samsung-in-1918.playouts.now.amagi.tv/playlist/amg01218-republictvfast-rbangla-samsungin/playlist.m3u8", "category": "General"}, {"name": "Stream 122", "url": "https://wiselp.wiseplayout.com/9XM/HD1080/HD1080.m3u8", "category": "General"}, {"name": "Stream 125", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209612/tracks-v1a1/mono.ts.m3u8", "category": "General"}, {"name": "Stream 127", "url": "https://live.thebosstv.com:30443/dwlive/AAKAASH-AATH/chunks.m3u8", "category": "General"}, {"name": "Stream 130", "url": "https://vods2.aynaott.com/gseriesDrama/index.m3u8", "category": "General"}, {"name": "Stream 133", "url": "http://115.187.41.216:8080/hls/digitalfashion/index.m3u8", "category": "General"}, {"name": "Stream 134", "url": "https://live20.bozztv.com/giatvplayout7/giatv-209622/index.m3u8", "category": "General"}];
+
+// ---------- State ----------
+let activeCategory = "All";
+let searchTerm = "";
+let currentIndex = -1;
+let hls = null;
+let dashPlayer = null;
+
+const video = document.getElementById('video');
+const placeholder = document.getElementById('placeholder');
+const statusBanner = document.getElementById('statusBanner');
+const statusText = document.getElementById('statusText');
+const errorOverlay = document.getElementById('errorOverlay');
+const errorText = document.getElementById('errorText');
+const retryBtn = document.getElementById('retryBtn');
+const listPane = document.getElementById('listPane');
+const rail = document.getElementById('rail');
+const countNum = document.getElementById('countNum');
+const nowNum = document.getElementById('nowNum');
+const nowLogo = document.getElementById('nowLogo');
+const nowTitle = document.getElementById('nowTitle');
+const nowSub = document.getElementById('nowSub');
+const muteBtn = document.getElementById('muteBtn');
+const volSlider = document.getElementById('volSlider');
+const fsBtn = document.getElementById('fsBtn');
+const playerWrap = document.getElementById('playerWrap');
+
+// ---------- Background health scan ----------
+// Loads each stream through a real, detached hls.js instance (same code path
+// as actual playback) instead of a bare fetch. A plain fetch() from a file://
+// page is unreliable for this: Chrome/Firefox often block or fail cross-origin
+// fetches from local files even when the remote server is perfectly fine, which
+// produced false "down" results. Actually attempting to parse the manifest is
+// the only check that agrees with what happens when you press play.
+const SCAN_CONCURRENCY = 4;
+const SCAN_TIMEOUT_MS = 9000;
+let scanCancelled = false;
+
+function probeChannel(idx){
+  return new Promise((resolve)=>{
+    const ch = CHANNELS[idx];
+    const url = ch.url;
+    const isMpd = url.toLowerCase().includes('.mpd');
+
+    // Raw MPEG-TS (Xtream Codes style /live/user/pass/id.ts) is never
+    // playable in-browser regardless of network conditions, so mark it down
+    // immediately without spending a scan attempt on it.
+    if(!isMpd && !url.toLowerCase().includes('.m3u8') && url.toLowerCase().split('?')[0].endsWith('.ts')){
+      setChannelHealth(idx, 'down');
+      resolve();
+      return;
+    }
+    const pageIsSecure = window.location.protocol === 'https:';
+    if(!USE_PROXY && pageIsSecure && url.toLowerCase().startsWith('http://')){
+      setChannelHealth(idx, 'down');
+      resolve();
+      return;
+    }
+
+    setChannelHealth(idx, 'checking');
+
+    if(isMpd){
+      if(!(window.dashjs && window.dashjs.MediaPlayer)){
+        setChannelHealth(idx, 'unknown');
+        resolve();
+        return;
+      }
+
+      const probeVideo = document.createElement('video');
+      probeVideo.muted = true;
+      probeVideo.style.display = 'none';
+      document.body.appendChild(probeVideo);
+
+      const probeDash = window.dashjs.MediaPlayer().create();
+      probeDash.addRequestInterceptor((request)=>{
+        request.url = proxiedUrl(request.url);
+        return Promise.resolve(request);
+      });
+
+      let settled = false;
+      const cleanup = ()=>{
+        clearTimeout(timeoutId);
+        try{ probeDash.destroy(); }catch(e){}
+        probeVideo.remove();
+      };
+      const finish = (status)=>{
+        if(settled) return;
+        settled = true;
+        setChannelHealth(idx, status);
+        cleanup();
+        resolve();
+      };
+
+      const timeoutId = setTimeout(()=> finish('down'), SCAN_TIMEOUT_MS);
+
+      probeDash.on(window.dashjs.MediaPlayer.events.STREAM_INITIALIZED, ()=> finish('up'));
+      probeDash.on(window.dashjs.MediaPlayer.events.ERROR, ()=> finish('down'));
+
+      try{
+        probeDash.initialize(probeVideo, url, false);
+      }catch(e){
+        finish('down');
+      }
+      return;
+    }
+
+    if(!(window.Hls && Hls.isSupported())){
+      // No hls.js support path available for probing; fall back to not claiming a result.
+      setChannelHealth(idx, 'unknown');
+      resolve();
+      return;
+    }
+
+    const probeVideo = document.createElement('video');
+    probeVideo.muted = true;
+    probeVideo.style.display = 'none';
+    document.body.appendChild(probeVideo);
+
+    const probeHls = new Hls({
+      manifestLoadingTimeOut: SCAN_TIMEOUT_MS,
+      manifestLoadingMaxRetry: 0,
+      levelLoadingTimeOut: SCAN_TIMEOUT_MS,
+      levelLoadingMaxRetry: 0,
+    });
+
+    let settled = false;
+    const cleanup = ()=>{
+      clearTimeout(timeoutId);
+      try{ probeHls.destroy(); }catch(e){}
+      probeVideo.remove();
+    };
+    const finish = (status)=>{
+      if(settled) return;
+      settled = true;
+      setChannelHealth(idx, status);
+      cleanup();
+      resolve();
+    };
+
+    const timeoutId = setTimeout(()=> finish('down'), SCAN_TIMEOUT_MS);
+
+    probeHls.on(Hls.Events.MANIFEST_PARSED, ()=> finish('up'));
+    probeHls.on(Hls.Events.ERROR, (event, data)=>{
+      if(data.fatal) finish('down');
+    });
+
+    try{
+      probeHls.loadSource(proxiedUrl(url));
+      probeHls.attachMedia(probeVideo);
+    }catch(e){
+      finish('down');
+    }
+  });
+}
+
+let scanRunning = false;
+let scanHasCompletedFully = false;
+
+async function runHealthScan(forceRescan = false){
+  if(scanRunning) return;
+  scanRunning = true;
+  scanCancelled = false;
+
+  const total = CHANNELS.length;
+  let completed = 0;
+  const scanCountEl = document.getElementById('scanCount');
+  const scanBarEl = document.getElementById('scanBar');
+  const scanProgressEl = document.getElementById('scanProgress');
+  const scanProgressLabelEl = document.getElementById('scanProgressLabel');
+  const scanControlEl = document.getElementById('scanControl');
+
+  scanControlEl.classList.add('hidden');
+  scanProgressEl.classList.remove('hidden');
+  scanProgressLabelEl.textContent = 'Checking streams…';
+  scanCountEl.textContent = `0 / ${total}`;
+  scanBarEl.style.width = '0%';
+
+  // Re-render so dots reset to 'checking' visibly when force-rescanning a
+  // channel that already had a result.
+  if(forceRescan){
+    for(let i=0;i<total;i++) healthStatus[i] = 'unknown';
+    renderList();
+  }
+
+  const queue = CHANNELS.map((_, i) => i);
+
+  async function worker(){
+    while(queue.length > 0 && !scanCancelled){
+      const idx = queue.shift();
+      if(idx === undefined) break;
+      // Skip channels with an already-known result, unless forcing a fresh check.
+      if(!forceRescan && (healthStatus[idx] === 'up' || healthStatus[idx] === 'down')){
+        completed++;
+      } else {
+        await probeChannel(idx);
+        completed++;
+      }
+      scanCountEl.textContent = `${completed} / ${total}`;
+      scanBarEl.style.width = `${Math.round((completed/total)*100)}%`;
+    }
+  }
+
+  const workers = [];
+  for(let i=0; i<SCAN_CONCURRENCY; i++) workers.push(worker());
+  await Promise.all(workers);
+
+  scanRunning = false;
+  scanProgressEl.classList.add('hidden');
+  scanControlEl.classList.remove('hidden');
+
+  const startBtnLabel = document.getElementById('scanStartBtn').querySelector('span:last-child');
+  if(scanCancelled){
+    startBtnLabel.textContent = 'Resume check';
+    scanHasCompletedFully = false;
+  } else {
+    startBtnLabel.textContent = 'Re-check all streams';
+    scanHasCompletedFully = true;
+  }
+}
+
+document.getElementById('scanStartBtn').addEventListener('click', ()=>{
+  // If a previous run finished completely, treat this click as a fresh
+  // rescan (statuses can go stale — a channel that worked an hour ago might
+  // not now). If a run was only partially done (cancelled or first time),
+  // resume from where unchecked channels remain instead of restarting.
+  runHealthScan(scanHasCompletedFully);
+});
+
+document.getElementById('scanCancelBtn').addEventListener('click', ()=>{
+  scanCancelled = true;
+});
+
+window.addEventListener('beforeunload', ()=>{ scanCancelled = true; });
+
+
+// ---------- Logo badge helpers ----------
+const CAT_COLORS = {
+  "Sports":      "#ff4d2e",
+  "News":        "#4d9fff",
+  "Bangla / BD": "#3ddc84",
+  "Religious":   "#c084fc",
+  "Movies":      "#e8b339",
+  "Music":       "#ff7ad9",
+  "Documentary": "#5ec8d8",
+  "General":     "#9aa1ab"
+};
+
+function initials(name){
+  const cleaned = name.replace(/[\[\(].*?[\]\)]/g, '').trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if(words.length === 0) return "?";
+  if(words.length === 1) return words[0].slice(0,2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+function logoBadge(ch){
+  const color = CAT_COLORS[ch.category] || CAT_COLORS["General"];
+  return `<div class="ch-logo" style="background:${color}">${initials(ch.name)}</div>`;
+}
+
+// ---------- Health check state ----------
+// status per channel index: 'unknown' | 'checking' | 'up' | 'down'
+const healthStatus = new Array(CHANNELS.length).fill('unknown');
+let activeStatusFilter = 'all';
+
+function healthDotHtml(idx){
+  return `<span class="health-dot ${healthStatus[idx]}"></span>`;
+}
+
+function updateStatusCounts(){
+  let up=0, down=0, unknown=0, checking=0;
+  healthStatus.forEach(s=>{
+    if(s==='up') up++;
+    else if(s==='down') down++;
+    else if(s==='checking') checking++;
+    else unknown++;
+  });
+  document.getElementById('sfAllN').textContent = CHANNELS.length;
+  document.getElementById('sfUpN').textContent = up;
+  document.getElementById('sfDownN').textContent = down;
+  document.getElementById('sfUnknownN').textContent = unknown + checking;
+}
+
+// ---------- Status filters ----------
+document.getElementById('statusFilters').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.sf-btn');
+  if(!btn) return;
+  activeStatusFilter = btn.dataset.status;
+  document.querySelectorAll('.sf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+});
+
+// ---------- Build category list ----------
+function buildCategories(){
+  const counts = { "All": CHANNELS.length };
+  CHANNELS.forEach(c => counts[c.category] = (counts[c.category]||0) + 1);
+  const order = ["All","Sports","News","Bangla / BD","Religious","Movies","Music","Documentary","General"];
+  const catList = document.getElementById('catList');
+  catList.querySelectorAll('.cat-btn').forEach(b=>b.remove());
+  order.forEach(cat=>{
+    if(!(cat in counts)) return;
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat===activeCategory ? ' active' : '');
+    btn.dataset.cat = cat;
+    btn.innerHTML = `<span>${cat}</span><span class="n">${counts[cat]}</span>`;
+    btn.addEventListener('click', ()=>{
+      activeCategory = cat;
+      rail.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderList();
+    });
+    catList.appendChild(btn);
+  });
+}
+
+// ---------- Filtering ----------
+function getFiltered(){
+  return CHANNELS
+    .map((c,i)=>({...c, idx:i}))
+    .filter(c=>{
+      const catMatch = activeCategory==="All" || c.category===activeCategory;
+      const term = searchTerm.trim().toLowerCase();
+      const searchMatch = !term || c.name.toLowerCase().includes(term);
+      const status = healthStatus[c.idx];
+      let statusMatch = true;
+      if(activeStatusFilter === 'up') statusMatch = status === 'up';
+      else if(activeStatusFilter === 'down') statusMatch = status === 'down';
+      else if(activeStatusFilter === 'unknown') statusMatch = (status === 'unknown' || status === 'checking');
+      return catMatch && searchMatch && statusMatch;
+    });
+}
+
+// ---------- Render channel list ----------
+function renderList(){
+  const filtered = getFiltered();
+  countNum.textContent = filtered.length;
+  listPane.innerHTML = '';
+
+  if(filtered.length === 0){
+    const div = document.createElement('div');
+    div.className = 'empty-msg';
+    div.textContent = 'No channels match your filters.';
+    listPane.appendChild(div);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  filtered.forEach((c, displayIdx)=>{
+    const row = document.createElement('div');
+    row.className = 'ch-row' + (c.idx===currentIndex ? ' active' : '');
+    row.dataset.idx = c.idx;
+    row.innerHTML = `
+      <div class="ch-logo-wrap" style="position:relative;" title="Click the dot to check just this channel">
+        ${logoBadge(c)}
+        ${healthDotHtml(c.idx)}
+      </div>
+      <span class="ch-idx">${String(displayIdx+1).padStart(3,'0')}</span>
+      <span class="ch-name">${escapeHtml(c.name)}</span>
+      <span class="ch-cat-tag">${escapeHtml(c.category)}</span>
+    `;
+    row.addEventListener('click', ()=> playChannel(c.idx));
+    const dotTarget = row.querySelector('.health-dot');
+    if(dotTarget){
+      dotTarget.style.cursor = 'pointer';
+      dotTarget.style.pointerEvents = 'auto';
+      dotTarget.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        probeChannel(c.idx);
+      });
+    }
+    frag.appendChild(row);
+  });
+  listPane.appendChild(frag);
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ---------- Playback ----------
+function setChannelHealth(idx, status){
+  healthStatus[idx] = status;
+  const row = document.querySelector(`.ch-row[data-idx="${idx}"]`);
+  if(row){
+    const dot = row.querySelector('.health-dot');
+    if(dot) dot.className = 'health-dot ' + status;
+  }
+  updateStatusCounts();
+}
+
+function setStatus(mode, text){
+  statusBanner.classList.remove('hidden','loading','live','error');
+  statusBanner.classList.add(mode);
+  statusText.textContent = text;
+}
+
+function playChannel(idx){
+  const ch = CHANNELS[idx];
+  if(!ch) return;
+  currentIndex = idx;
+
+  placeholder.style.display = 'none';
+  video.style.display = 'block';
+  errorOverlay.classList.remove('show');
+  setStatus('loading', 'CONNECTING…');
+
+  nowNum.textContent = String(idx+1).padStart(3,'0');
+  nowTitle.textContent = ch.name;
+  nowSub.textContent = ch.category + ' · ' + shortenUrl(ch.url);
+  nowLogo.style.background = CAT_COLORS[ch.category] || CAT_COLORS["General"];
+  nowLogo.textContent = initials(ch.name);
+
+  setChannelHealth(idx, 'checking');
+
+  // highlight active row
+  document.querySelectorAll('.ch-row').forEach(r=>{
+    r.classList.toggle('active', Number(r.dataset.idx)===idx);
+  });
+
+  loadStream(ch.url, idx);
+}
+
+function shortenUrl(url){
+  try{
+    const u = new URL(url);
+    return u.hostname;
+  }catch(e){
+    return url.slice(0,40);
+  }
+}
+
+// ---------- Proxy routing ----------
+// When this page is served from a real http(s) host (Vercel, etc.), route
+// every stream through /api/proxy so the browser only ever talks to this
+// site's own origin — that sidesteps both the https-mixed-content block on
+// plain http:// streams and CORS rejections from CDNs that don't allow
+// direct browser access. When opened as a local file (file://), there is no
+// server to host that proxy, so streams load directly instead.
+const USE_PROXY = (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+
+function proxiedUrl(url){
+  if(!USE_PROXY) return url;
+  return '/api/proxy?url=' + encodeURIComponent(url);
+}
+
+// Retry/recovery state for the currently loaded stream. Reset on every new
+// loadStream call so each channel gets a fresh attempt budget.
+let streamRetryCount = 0;
+const MAX_STREAM_RETRIES = 3;
+let triedNativeFallback = false;
+
+function loadStream(url, idx){
+  if(hls){
+    hls.destroy();
+    hls = null;
+  }
+  if(dashPlayer){
+    try{ dashPlayer.destroy(); }catch(e){}
+    dashPlayer = null;
+  }
+  streamRetryCount = 0;
+  triedNativeFallback = false;
+  video.removeAttribute('src');
+  video.load();
+
+  const isM3u8 = url.toLowerCase().includes('.m3u8') || url.toLowerCase().endsWith('.m3u');
+  const isMpd = url.toLowerCase().includes('.mpd');
+  // Some entries point directly at a raw .ts file rather than an .m3u8
+  // playlist — the classic Xtream Codes URL shape (/live/user/pass/id.ts).
+  // Those are meant to be played as a continuous raw MPEG-TS stream, which
+  // desktop players like VLC decode natively but mainstream browsers do
+  // not (Chrome/Firefox/Edge have no MPEG-TS container support, and hls.js
+  // only parses HLS playlists, not raw transport streams). Flagging this
+  // upfront gives an honest reason instead of letting it fail through
+  // hls.js with a misleading "couldn't load" network error.
+  const isRawTs = !isM3u8 && url.toLowerCase().split('?')[0].endsWith('.ts');
+
+  if(isRawTs){
+    setStatus('error', 'UNSUPPORTED FORMAT');
+    showError('This channel streams raw MPEG-TS rather than HLS, which browsers don\'t decode natively. Desktop players like VLC can play it directly, but this web player can\'t. Try another channel.');
+    if(idx!==undefined) setChannelHealth(idx, 'down');
+    return;
+  }
+
+  // Mixed content only matters when we're loading the stream directly. When
+  // USE_PROXY is on, the browser talks to our own https origin and the proxy
+  // server fetches the (possibly http://) stream on the back end instead.
+  const pageIsSecure = window.location.protocol === 'https:';
+  const streamIsInsecure = url.toLowerCase().startsWith('http://');
+  if(!USE_PROXY && pageIsSecure && streamIsInsecure){
+    setStatus('error', 'BLOCKED');
+    showError('This stream uses an insecure http:// address, and your browser blocks that from a secure (https://) page. Download this player file and open it directly from your computer (file://) instead of viewing it on a website — that removes the restriction.');
+    if(idx!==undefined) setChannelHealth(idx, 'down');
+    return;
+  }
+
+  const playUrl = proxiedUrl(url);
+
+  if(isMpd){
+    // DASH playback via dash.js. Unlike the HLS path, we pass the RAW
+    // (unproxied) manifest url to initialize() rather than playUrl — dash.js
+    // resolves every relative segment/sub-manifest URL internally against
+    // whatever base URL it was given, so keeping that base as the true
+    // origin means relative resolution stays correct. The request
+    // interceptor below is what actually routes every real HTTP request
+    // (manifest AND each segment) through the proxy, exactly mirroring what
+    // proxiedUrl() does for HLS, just applied per-request instead of via
+    // manifest text rewriting.
+    if(!(window.dashjs && window.dashjs.MediaPlayer)){
+      setStatus('error', 'UNSUPPORTED');
+      showError('This browser is missing DASH playback support. Try another channel or a different browser.');
+      if(idx!==undefined) setChannelHealth(idx, 'down');
+      return;
+    }
+
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    setStatus('loading', 'CONNECTING…');
+
+    let dashSettled = false;
+    const dashTimeoutMs = USE_PROXY ? 9000 : 8000;
+    const dashTimeout = setTimeout(()=>{
+      if(dashSettled) return;
+      dashSettled = true;
+      if(dashPlayer){ try{ dashPlayer.destroy(); }catch(e){} dashPlayer = null; }
+      setStatus('error', 'OFFLINE');
+      if(USE_PROXY){
+        showError('The proxy timed out fetching this DASH stream. The origin server is slow, overloaded, or not responding. Try another channel.');
+      } else {
+        showError('This DASH stream took too long to respond and timed out. Try another channel.');
+      }
+      if(idx!==undefined) setChannelHealth(idx, 'down');
+    }, dashTimeoutMs);
+
+    dashPlayer = window.dashjs.MediaPlayer().create();
+    dashPlayer.addRequestInterceptor((request)=>{
+      request.url = proxiedUrl(request.url);
+      return Promise.resolve(request);
+    });
+
+    dashPlayer.on(window.dashjs.MediaPlayer.events.STREAM_INITIALIZED, ()=>{
+      if(dashSettled) return;
+      dashSettled = true;
+      clearTimeout(dashTimeout);
+      setStatus('live', 'LIVE');
+      streamRetryCount = 0;
+      if(idx!==undefined) setChannelHealth(idx, 'up');
+    });
+
+    dashPlayer.on(window.dashjs.MediaPlayer.events.ERROR, (e)=>{
+      if(dashSettled) return;
+      dashSettled = true;
+      clearTimeout(dashTimeout);
+      if(dashPlayer){ try{ dashPlayer.destroy(); }catch(err){} dashPlayer = null; }
+      setStatus('error', 'OFFLINE');
+      if(USE_PROXY){
+        showError('The proxy couldn\'t retrieve this DASH stream. Likely causes: the origin is geo-blocked to your server\'s region, requires a token/login, rejects datacenter IPs, or is offline. Try another channel.');
+      } else {
+        showError('Couldn\'t load this DASH stream. The server may be offline, geo-blocked, or not allow direct browser access. Try another channel.');
+      }
+      if(idx!==undefined) setChannelHealth(idx, 'down');
+    });
+
+    try{
+      dashPlayer.initialize(video, url, true);
+    }catch(e){
+      clearTimeout(dashTimeout);
+      setStatus('error', 'OFFLINE');
+      showError('This DASH stream could not be initialized. Try another channel.');
+      if(idx!==undefined) setChannelHealth(idx, 'down');
+    }
+    return;
+  }
+
+  if(window.Hls && Hls.isSupported() && (isM3u8 || true)){
+    // Loading timeouts: when going through the proxy there's an extra network
+    // hop plus possible serverless cold-start latency, so the browser-side
+    // timeout must allow for that — but it must also stay UNDER the serverless
+    // platform's function execution cap, or the player keeps waiting on a
+    // request the platform has already killed (which shows as "stuck on
+    // CONNECTING forever"). Netlify's free tier caps functions at 10s, so a
+    // proxied manifest attempt is capped at 9s with a single retry: the player
+    // surfaces a clean error and moves on instead of hanging. Direct (no-proxy)
+    // connections stay tight so dead channels fail fast.
+    const loadTimeout = USE_PROXY ? 9000 : 8000;
+    const fragTimeout = USE_PROXY ? 12000 : 15000;
+    hls = new Hls({
+      maxBufferLength: 30,
+      maxMaxBufferLength: 60,
+      liveSyncDurationCount: 3,
+      liveMaxLatencyDurationCount: 10,
+      manifestLoadingTimeOut: loadTimeout,
+      manifestLoadingMaxRetry: 1,
+      manifestLoadingRetryDelay: 800,
+      levelLoadingTimeOut: loadTimeout,
+      levelLoadingMaxRetry: 2,
+      levelLoadingRetryDelay: 800,
+      fragLoadingTimeOut: fragTimeout,
+      fragLoadingMaxRetry: 4,
+      fragLoadingRetryDelay: 800,
+      nudgeMaxRetry: 5,
+      highBufferWatchdogPeriod: 2,
+    });
+    hls.loadSource(playUrl);
+    hls.attachMedia(video);
+
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=>{
+      setStatus('live', 'LIVE');
+      streamRetryCount = 0; // a clean manifest parse resets the retry budget
+      if(idx!==undefined) setChannelHealth(idx, 'up');
+      video.play().catch(()=>{ /* autoplay may be blocked; user can hit play */ });
+    });
+
+    hls.on(Hls.Events.ERROR, (event, data)=>{
+      if(!data.fatal){
+        // Non-fatal errors (a dropped fragment, a buffer stall hls.js is
+        // already handling) are normal noise for live streams and don't
+        // need to interrupt anything — hls.js recovers these on its own.
+        return;
+      }
+
+      const detail = data.details || '';
+
+      // hls.js already retries manifest/level/fragment loads internally per
+      // the manifestLoadingMaxRetry/levelLoadingMaxRetry/fragLoadingMaxRetry
+      // config above *before* ever emitting a fatal error. Adding another
+      // retry loop on top of that here was the actual bug: a genuinely dead
+      // or CORS-blocked stream would retry through hls.js's internal budget,
+      // then retry again through this handler, stacking delays into 30-60+
+      // seconds before ever reaching the error screen — which is exactly
+      // the "stuck on CONNECTING forever" symptom. Network errors reaching
+      // this handler as fatal means hls.js's own retries are already
+      // exhausted, so we trust that and fail fast instead of retrying again.
+      //
+      // Media errors are different: hls.js does NOT automatically call
+      // recoverMediaError() for codec/decode issues, so that recovery path
+      // still belongs here, with its own small retry budget.
+      if(data.type === Hls.ErrorTypes.MEDIA_ERROR && streamRetryCount < MAX_STREAM_RETRIES){
+        streamRetryCount++;
+        setStatus('loading', 'RECOVERING…');
+        try{ hls.recoverMediaError(); return; }catch(e){ /* fall through to error screen below */ }
+      }
+
+      // Manifest-load failures are the classic CORS-block signature: the
+      // server has no Access-Control-Allow-Origin header, so hls.js's
+      // JS-side fetch of the .m3u8 text is rejected by the browser before
+      // it ever sees the content. That CORS check applies specifically to
+      // script-readable fetches — it is enforced by the browser, not a
+      // hls.js setting, so no config change here can get around it.
+      // However, browsers with native HLS support (Safari/WebKit) can
+      // sometimes still load the same URL directly as a <video> source,
+      // since a top-level media element load isn't gated by CORS the same
+      // way a script's fetch() is. This costs nothing to attempt and can
+      // succeed in exactly the case hls.js can't.
+      // Native <video> fallback for manifest-load failures. This only makes
+      // sense when we are NOT already going through the proxy: its purpose is
+      // to bypass a CORS block by letting the browser's native HLS pipeline
+      // load the stream directly (works in Safari/WebKit). When USE_PROXY is
+      // active the proxy has already solved CORS, so hls.js loading the
+      // proxied manifest is the correct path — kicking over to native
+      // playback of a proxied manifest (with its rewritten relative segment
+      // paths) actually breaks working streams. So: only attempt the native
+      // fallback in the non-proxy case.
+      const isManifestFailure = detail === 'manifestLoadError' || detail === 'manifestLoadTimeOut';
+      if(!USE_PROXY && isManifestFailure && !triedNativeFallback && video.canPlayType('application/vnd.apple.mpegurl')){
+        triedNativeFallback = true;
+        setStatus('loading', 'TRYING ALTERNATE PATH…');
+        try{ hls.destroy(); }catch(e){}
+        hls = null;
+        video.src = playUrl;
+        video.addEventListener('loadedmetadata', ()=>{
+          setStatus('live', 'LIVE');
+          if(idx!==undefined) setChannelHealth(idx, 'up');
+        }, {once:true});
+        video.addEventListener('error', ()=>{
+          showError('Couldn\'t load this stream\'s data. This is almost always one of: the server is offline or geo-blocked, or the server doesn\'t allow direct browser access (CORS) — that second case can\'t be fixed from this player. Try another channel.');
+          setStatus('error', 'OFFLINE');
+          if(idx!==undefined) setChannelHealth(idx, 'down');
+        }, {once:true});
+        video.play().catch(()=>{});
+        return;
+      }
+
+      if(detail.toLowerCase().includes('timeout')){
+        if(USE_PROXY){
+          showError('The proxy timed out fetching this stream. The origin server is slow, overloaded, or not responding. Some channels respond fine to VLC but stall when fetched from a datacenter — try another channel.');
+        } else {
+          showError('The stream took too long to respond and timed out. The server may be overloaded or offline. Try again or pick another channel.');
+        }
+      } else if(data.type === Hls.ErrorTypes.NETWORK_ERROR){
+        if(USE_PROXY){
+          showError('The proxy couldn\'t retrieve this stream. Likely causes: the origin is geo-blocked to your server\'s region, requires a token/login, rejects datacenter IPs, or is offline. These are origin-side restrictions the proxy can\'t override. Try another channel.');
+        } else {
+          showError('Couldn\'t load this stream\'s data. This is almost always one of: the server is offline or geo-blocked, or the server doesn\'t allow direct browser access (CORS) — that second case can\'t be fixed from this player. Deploy the proxy version, or try another channel.');
+        }
+      } else if(data.type === Hls.ErrorTypes.MEDIA_ERROR){
+        showError('Playback failed due to a media/codec error that couldn\'t be recovered. This stream\'s format may not be supported by your browser.');
+      } else {
+        showError('This stream couldn\'t be reached. It may be offline or no longer broadcasting.');
+      }
+      setStatus('error', 'OFFLINE');
+      if(idx!==undefined) setChannelHealth(idx, 'down');
+    });
+  } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+    // native HLS (Safari) — the browser's own media pipeline handles
+    // buffering/retry internally, so there's less for us to tune here.
+    video.src = playUrl;
+    video.addEventListener('loadedmetadata', ()=>{
+      setStatus('live', 'LIVE');
+      if(idx!==undefined) setChannelHealth(idx, 'up');
+    }, {once:true});
+    video.play().catch(()=>{});
+  } else {
+    showError('Your browser doesn\'t support HLS playback.');
+    setStatus('error', 'UNSUPPORTED');
+  }
+}
+
+function showError(msg){
+  errorText.textContent = msg;
+  errorOverlay.classList.add('show');
+}
+
+
+retryBtn.addEventListener('click', ()=>{
+  if(currentIndex >= 0){
+    errorOverlay.classList.remove('show');
+    playChannel(currentIndex);
+  }
+});
+
+// Stall watchdog: live streams sometimes get stuck in a 'waiting' state
+// without hls.js ever firing an ERROR event — the buffer just never
+// refills. If playback hasn't progressed a few seconds after 'waiting'
+// fires, nudge it directly rather than leaving the person staring at a
+// frozen frame indefinitely.
+let stallWatchdogTimer = null;
+let lastPlaybackTime = -1;
+
+video.addEventListener('waiting', ()=>{
+  setStatus('loading','BUFFERING…');
+  lastPlaybackTime = video.currentTime;
+  clearTimeout(stallWatchdogTimer);
+  stallWatchdogTimer = setTimeout(()=>{
+    if(video.currentTime === lastPlaybackTime && hls){
+      // Playback hasn't moved at all — try a small forward nudge first
+      // (cheap, often fixes a stuck buffer edge), then fall back to a
+      // fuller reconnect if that alone doesn't get it moving again.
+      try{
+        video.currentTime += 0.1;
+      }catch(e){}
+      if(streamRetryCount < MAX_STREAM_RETRIES){
+        streamRetryCount++;
+        try{ hls.startLoad(); }catch(e){}
+      }
+    }
+  }, 8000);
+});
+video.addEventListener('playing', ()=>{
+  setStatus('live','LIVE');
+  clearTimeout(stallWatchdogTimer);
+});
+video.addEventListener('error', ()=>{
+  setStatus('error','OFFLINE');
+  showError('This stream couldn\'t be reached. It may be offline, geo-blocked, or no longer broadcasting.');
+  if(currentIndex >= 0) setChannelHealth(currentIndex, 'down');
+});
+
+// ---------- Controls ----------
+let lastVolume = 0.8;
+video.volume = lastVolume;
+
+const ICON_VOL_ON = '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_VOL_OFF = '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>';
+
+function setMuteIcon(muted){
+  muteBtn.innerHTML = muted ? ICON_VOL_OFF : ICON_VOL_ON;
+  muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+}
+
+muteBtn.addEventListener('click', ()=>{
+  video.muted = !video.muted;
+  setMuteIcon(video.muted);
+});
+
+volSlider.addEventListener('input', (e)=>{
+  const v = Number(e.target.value)/100;
+  video.volume = v;
+  video.muted = v===0;
+  setMuteIcon(v===0);
+});
+
+fsBtn.addEventListener('click', ()=>{
+  if(!document.fullscreenElement){
+    playerWrap.requestFullscreen().catch(()=>{});
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+// ---------- Search ----------
+let searchDebounce = null;
+document.getElementById('searchInput').addEventListener('input', (e)=>{
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(()=>{
+    searchTerm = e.target.value;
+    renderList();
+  }, 120);
+});
+
+// ---------- Banner ad responsive scaling ----------
+// The 468x60 Adsterra unit injects a fixed-size iframe that ignores CSS
+// max-width. On viewports narrower than 468px (most phones) this would
+// overflow the page horizontally. We scale the whole block down with a
+// transform to fit the available width, and resize the reserve wrapper's
+// height to match so it doesn't leave a gap or overlap the element below it.
+function scaleBannerAd(){
+  const reserve = document.getElementById('bannerAdReserve');
+  const slot = document.getElementById('bannerAdSlot');
+  if(!reserve || !slot) return;
+  const available = reserve.parentElement.clientWidth || reserve.clientWidth;
+  const scale = Math.min(1, available / 468);
+  slot.style.transform = `scale(${scale})`;
+  reserve.style.height = `${Math.round(60 * scale)}px`;
+}
+
+window.addEventListener('resize', scaleBannerAd);
+// Re-check periodically for a few seconds after load: the ad script loads
+// async and may inject its iframe slightly after our first measurement.
+let bannerScaleAttempts = 0;
+const bannerScaleInterval = setInterval(()=>{
+  scaleBannerAd();
+  bannerScaleAttempts++;
+  if(bannerScaleAttempts > 20) clearInterval(bannerScaleInterval);
+}, 250);
+
+// ---------- Mobile/tablet rail drawer ----------
+// On screens at or below 1024px, the rail (category filters, status
+// filters, scan controls, both ad slots) becomes a slide-in drawer instead
+// of being hidden outright, so none of that functionality disappears.
+const railEl = document.getElementById('rail');
+const railToggleBtn = document.getElementById('railToggleBtn');
+const railCloseBtn = document.getElementById('railCloseBtn');
+const railBackdrop = document.getElementById('railBackdrop');
+
+function openRail(){
+  railEl.classList.add('open');
+  railBackdrop.classList.add('show');
+  railToggleBtn.setAttribute('aria-expanded', 'true');
+}
+function closeRail(){
+  railEl.classList.remove('open');
+  railBackdrop.classList.remove('show');
+  railToggleBtn.setAttribute('aria-expanded', 'false');
+}
+
+railToggleBtn.addEventListener('click', openRail);
+railCloseBtn.addEventListener('click', closeRail);
+railBackdrop.addEventListener('click', closeRail);
+
+// Closing the drawer after picking a category/status filter keeps the flow
+// quick on touch devices — the person doesn't have to tap the X separately.
+document.getElementById('rail').addEventListener('click', (e)=>{
+  if(window.innerWidth > 1024) return;
+  if(e.target.closest('.cat-btn') || e.target.closest('.sf-btn')){
+    closeRail();
+  }
+});
+
+// ---------- Init ----------
+buildCategories();
+renderList();
+updateStatusCounts();
+scaleBannerAd();
+// Health scan no longer runs automatically — see "Check all streams" button.
+
+// Verify the /api/proxy function is actually reachable (it won't be on static
+// hosts without serverless function support, e.g. plain shared hosting or
+// GitHub Pages). If it's missing, warn so the gap is visible instead of
+// silently failing on 40% of channels.
+async function checkProxyAvailable(){
+  if(window.location.protocol === 'file:') return true; // not applicable, no warning needed
+  try{
+    const r = await fetch('/api/proxy?url=' + encodeURIComponent('https://example.com/'), { method: 'GET' });
+    return r.status !== 404; // a deployed function responds with something other than the host's static 404
+  }catch(e){
+    return false;
+  }
+}
+
+checkProxyAvailable().then((available)=>{
+  if(window.location.protocol === 'https:' && !available){
+    const warn = document.createElement('div');
+    warn.style.cssText = 'background:#2a1810;border-bottom:1px solid #4a2818;color:#e8b339;font-family:var(--mono);font-size:11px;padding:7px 18px;letter-spacing:0.02em;';
+    warn.textContent = '⚠ The /api/proxy function isn\'t responding on this host — roughly 40% of channels use insecure http:// streams and will be blocked by your browser without it. Confirm your hosting platform supports serverless functions (Vercel does; some static hosts don\'t).';
+    document.body.insertBefore(warn, document.body.firstChild);
+  }
+});
+
+</script>
+
+<script async="async" data-cfasync="false" src="https://pl29819177.effectivecpmnetwork.com/162c4e7efe200d6dba9deacfdc8961c3/invoke.js"></script>
+</body>
+</html>
